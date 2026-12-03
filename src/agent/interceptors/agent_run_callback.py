@@ -103,6 +103,8 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
     # Callbacks de LLM
     # ------------------------------------------------------------------
 
+    # Signature imposed by LangChain's AsyncCallbackHandler; see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def on_chat_model_start(
         self,
         serialized: JsonDict,
@@ -199,6 +201,8 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
     # Callbacks de tools
     # ------------------------------------------------------------------
 
+    # Signature imposed by LangChain's AsyncCallbackHandler; see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def on_tool_start(
         self,
         serialized: JsonDict,

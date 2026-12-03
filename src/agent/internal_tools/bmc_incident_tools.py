@@ -68,9 +68,9 @@ def _incident_detail_from_search(
 class IncidentTools(ToolSet):
     """The six Incident tools; the BMC handler is resolved on every call."""
 
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     # The BMC creation form requires all these fields, and LangChain builds the schema the LLM fills from this flat
     # signature (a single model argument does not work); see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def create_incident(
         self,
         description: Annotated[
@@ -321,6 +321,8 @@ class IncidentTools(ToolSet):
         result = await IncidentOperations(tool_handler.get_shared_handler()).add_note(data)
         return result.model_dump_json()
 
+    # Each work log field is a parameter of the tool schema the LLM fills; see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def add_attachment(
         self,
         incident_number: Annotated[str, Field(min_length=1, description='Target Incident Number.')],
