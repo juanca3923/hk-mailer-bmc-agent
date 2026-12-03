@@ -5,11 +5,20 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 ---
 
+## 2026-12-03 — refactor: el código cumple los límites del estándar (5 parámetros, 15 variables locales)
+
+- **Qué**: `.pylintrc` (`max-args` 9→5, `max-locals` 20→15) y `ruff.toml` (`max-args` 9→5) alineados con `.claude/rules/estandar-python.md`. Ya no hay funciones por encima de los límites salvo cuatro tools de BMC y dos callbacks de LangChain, con `disable-next` solo en sus líneas y su motivo (contrato con BMC y con el LLM) en `docs/LINT_EXCEPTIONS.md`; se eliminaron los `disable` de módulo de `bmc_work_order_tools.py` y `bmc_incident_tools.py`, que ocultaban además `add_attachment` (6 parámetros).
+- **Cambios**: `AgentRunner.run_agent_turn`/`stream_agent_turn` reciben un `TurnRequest` (`type_defs`) en vez de 7 parámetros sueltos (llamadores: CLI, chat HTTP y A2A); `a2a_message_send` y las tools `create_*` sacan pasos a funciones auxiliares; `BmcClient._request_with_retry` pierde el parámetro `data`, que nadie usaba.
+- **Sin cambio de comportamiento**: pruebas de caracterización nuevas de los turnos del runner (13) y de `_request_with_retry` (5) pasan antes y después.
+- **Para quien tenga ramas abiertas**: el lint ahora falla si una función supera 3 `return`, 5 parámetros o 15 locales.
+
+---
+
 ## 2026-12-03 — chore: `max-returns` baja a 3 en pylint y ruff, como dice el estándar
 
 - **Antes**: `.pylintrc` y `ruff.toml` admitían 6 `return` por función aunque el estándar del repo (`.claude/rules/estandar-python.md`) pide 3, así que ni pylint ni ruff avisaban de nada.
 - **Ahora**: `max-returns=3` en ambos. Con ese límite solo fallaba `run_guarded_write` (5 `return`); se parte en dos funciones auxiliares (`_resolve_state` y `_guard`) sin cambiar su lógica ni su orden de guardas (las pruebas de guardas de órdenes de trabajo e incidentes la cubren).
-- **Pendiente** (decisión de diseño, no incluida): `max-args` (9) y `max-locals` (pylint 20, ruff 15) siguen por encima de lo que dice el estándar (5 y 15); bajarlos obliga a cambiar firmas de `AgentRunner`, `AgentRunCallback` y las tools de creación. Las 10 funciones afectadas y todos los silenciadores de alertas (`# pylint: disable`, `# noqa`, `# type: ignore`) quedan inventariados, con su motivo y su estado, en el nuevo `docs/LINT_EXCEPTIONS.md`.
+- **Después**: `max-args=5` y `max-locals=15` también activos (ver la entrada siguiente). Los silenciadores de alertas están inventariados, con su motivo, en `docs/LINT_EXCEPTIONS.md`.
 
 ---
 

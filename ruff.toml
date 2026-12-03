@@ -29,7 +29,7 @@ ignore-names = ["ex", "Run", "_"]
 
 [lint.pylint]
 # Umbrales alineados con el `.pylintrc` de referencia.
-max-args = 9
+max-args = 5
 max-branches = 12
 max-bool-expr = 5
 max-locals = 15
