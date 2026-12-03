@@ -1,1 +1,1 @@
-"""Lógica pura de BMC Helix: consultas AR, mapeo de valores, multipart, guardas de tickets y codificación TOON."""
+"""Pure BMC Helix logic: AR queries, value mapping, multipart, ticket guards and TOON encoding."""

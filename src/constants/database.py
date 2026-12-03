@@ -1,4 +1,4 @@
-"""Constantes de base de datos: longitudes de columna, separadores y SQL fijo."""
+"""Database constants: column lengths, separators and fixed SQL."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ SHORT_STRING_DB_LEN = 20
 EVENT_TYPE_DB_LEN = 40
 
 
-# Separador usado para serializar tuple[str, ...] de namespace a una columna VARCHAR.
+# Separator used to serialize a namespace tuple[str, ...] into a VARCHAR column.
 # Unit Separator (ASCII 31), improbable en datos normales
 NS_SEP = "\x1f"
 

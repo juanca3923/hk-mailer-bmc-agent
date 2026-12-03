@@ -9,15 +9,15 @@ GRAPH_ATTR_A2A_REGISTRY = "_agent_forge_a2a_registry"
 ANTHROPIC_CACHE_CONTROL: dict[str, str] = {"type": "ephemeral"}
 
 
-# Nombre del archivo de extensiones del prompt (instrucciones de memoria/tools internas).
-# Debe vivir en la misma carpeta que el prompt principal (raíz del proyecto).
+# Name of the prompt extensions file (memory/internal tools instructions).
+# It must live in the same folder as the main prompt (project root).
 BASE_PROMPT_FILENAME = "base.prompt.md"
 
 
 LANGFUSE_FETCH_TIMEOUT_S = 5
 
 
-# Timeout corto para el cliente HTTP de Langfuse (trazas).
+# Short timeout for the Langfuse HTTP client (traces).
 LANGFUSE_CLIENT_TIMEOUT_S = 5
 
 

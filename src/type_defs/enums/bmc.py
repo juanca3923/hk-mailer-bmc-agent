@@ -1,10 +1,10 @@
-"""Conjuntos cerrados de valores de BMC: motivos por los que no se sube un archivo de la carpeta compartida."""
+"""Closed sets of BMC values: reasons why a file of the shared folder is not uploaded."""
 
 from enum import StrEnum
 
 
 class StagedSkipReason(StrEnum):
-    """Por qué un archivo de la carpeta compartida no se subió al ticket."""
+    """Why a file of the shared folder was not uploaded to the ticket."""
 
     TOO_LARGE = 'too_large'
     MISSING = 'missing'

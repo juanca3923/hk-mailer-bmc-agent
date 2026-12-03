@@ -1,1 +1,1 @@
-"""Modelos de BMC Helix: respuestas AR, valores, entradas y salidas de las tools."""
+"""BMC Helix models: AR responses, values, entries and tool outputs."""

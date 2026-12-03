@@ -1,14 +1,14 @@
-"""Tipos de AgentForge — todo el tipado del proyecto concentrado aquí.
+"""AgentForge types — all the project's typing gathered here.
 
-Subcarpetas:
-- ``type_defs/http/``   : modelos Pydantic (``BaseModel``) para contratos HTTP.
-- ``type_defs/models/`` : ``TypedDict``, dataclasses y Pydantic por dominio (``a2a``, ``agent``, ``bmc``...).
-- ``type_defs/enums/``  : conjuntos cerrados de valores.
-- ``type_defs/ports/``  : contratos ``Protocol`` entre capas, por dominio.
+Subfolders:
+- ``type_defs/http/``   : Pydantic models (``BaseModel``) for HTTP contracts.
+- ``type_defs/models/`` : ``TypedDict``, dataclasses and Pydantic by domain (``a2a``, ``agent``, ``bmc``...).
+- ``type_defs/enums/``  : closed sets of values.
+- ``type_defs/ports/``  : ``Protocol`` contracts between layers, by domain.
 
-Importar desde el módulo concreto (p. ej. ``type_defs.models.common.json_types``) o desde
-este paquete cuando convenga ``from type_defs import ...``. Las re-exportaciones de
-``models`` y ``http`` se definen solo en sus ``__init__.py`` (sin duplicar rutas aquí).
+Import from the concrete module (e.g. ``type_defs.models.common.json_types``) or from
+this package when ``from type_defs import ...`` is convenient. The re-exports of
+``models`` and ``http`` are defined only in their ``__init__.py`` (without duplicating paths here).
 """
 
 from __future__ import annotations

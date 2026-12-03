@@ -1,11 +1,11 @@
-"""Cliente A2A hacia agentes remotos y registro de peers (Agent Card).
+"""A2A client towards remote agents and peer registry (Agent Card).
 
-Usado por tools internas y por la CLI para precarga. Los peers vienen de
-``Settings.normalized_a2a_peer_configs()`` (env ``A2A_PEER_URLS``: cada entrada
-``url_base|assistant_id`` del agente remoto).
+Used by internal tools and by the CLI for preloading. Peers come from
+``Settings.normalized_a2a_peer_configs()`` (env ``A2A_PEER_URLS``: each entry is
+``base_url|assistant_id`` of the remote agent).
 
-El estado del registro vive en una instancia de :class:`A2APeerRegistry`
-(creada en ``build_agent`` y enlazada al grafo para introspección desde la CLI).
+The registry state lives in an :class:`A2APeerRegistry` instance (created in
+``build_agent`` and bound to the graph for introspection from the CLI).
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ logger = get_logger()
 
 
 class A2APeerRegistry:
-    """Registro de peers A2A en memoria (una instancia por construcción del grafo)."""
+    """In-memory registry of A2A peers (one instance per graph construction)."""
 
     __slots__ = ("_peers",)
 
@@ -45,13 +45,13 @@ class A2APeerRegistry:
         self._peers = None
 
     def list_peers(self) -> list[PeerInfo]:
-        """Copia de los peers cargados; vacía si no se ha llamado a ``load`` o tras lista vacía."""
+        """Copy of the loaded peers; empty if ``load`` has not been called or after an empty list."""
         if self._peers is None:
             return []
         return list(self._peers)
 
     async def load(self, settings: Settings) -> list[PeerInfo]:
-        """Descarga Agent Card por cada peer y guarda el resultado en esta instancia."""
+        """Download the Agent Card of every peer and store the result in this instance."""
         configs = settings.normalized_a2a_peer_configs()
         if not configs:
             self._peers = []
@@ -79,13 +79,13 @@ class A2APeerRegistry:
 
 
 def get_a2a_registry_from_graph(graph: object) -> A2APeerRegistry | None:
-    """Obtiene el registro A2A enlazado al grafo por ``build_agent``, si existe."""
+    """Return the A2A registry that ``build_agent`` bound to the graph, if any."""
     reg = getattr(graph, GRAPH_ATTR_A2A_REGISTRY, None)
     return reg if isinstance(reg, A2APeerRegistry) else None
 
 
 def bind_a2a_registry_to_graph(graph: object, registry: A2APeerRegistry) -> None:
-    """Asocia el registro al objeto grafo (usado solo en ``build_agent``)."""
+    """Bind the registry to the graph object (used only in ``build_agent``)."""
     setattr(graph, GRAPH_ATTR_A2A_REGISTRY, registry)
 
 

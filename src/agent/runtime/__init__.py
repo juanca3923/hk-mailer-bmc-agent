@@ -1,1 +1,1 @@
-"""Ejecución de un turno del agente: runner y respuesta final."""
+"""Execution of an agent turn: runner and final reply."""

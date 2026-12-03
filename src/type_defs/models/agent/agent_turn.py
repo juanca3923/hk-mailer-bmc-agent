@@ -1,4 +1,4 @@
-"""Dataclasses que representan el resultado y el contexto de un turno de conversación."""
+"""Dataclasses that represent the result and the context of a conversation turn."""
 
 from __future__ import annotations
 
@@ -17,18 +17,18 @@ ErrorKind = Literal["llm_provider", "functional"] | None
 
 @dataclass(frozen=True)
 class TurnRequest:
-    """Qué pide el llamante en un turno: el mensaje, el chat y de dónde viene.
+    """What the caller asks for in a turn: the message, the chat and where it comes from.
 
     Attributes
     ----------
     user_message : str
-        Texto enviado por el usuario.
+        Text sent by the user.
     chat_id : UUID | None
-        Chat existente, o ``None`` para crear uno nuevo.
+        Existing chat, or ``None`` to create a new one.
     origin : str
-        ``chat`` o ``a2a``; da nombre y tag al trace de Langfuse.
+        ``chat`` or ``a2a``; gives name and tag to the Langfuse trace.
     caller : Mapping[str, str] | None
-        Datos del agente que llamó por A2A (``caller_*``); su chat pasa a ser la sesión.
+        Data of the agent that called through A2A (``caller_*``); its chat becomes the session.
     """
 
     user_message: str
@@ -39,17 +39,17 @@ class TurnRequest:
 
 @dataclass
 class TurnContext:
-    """Contexto preparado para la invocación del grafo.
+    """Context prepared for the graph invocation.
 
-    Agrupa chat_id, run_id y el mensaje nuevo del usuario.
-    El historial completo de la conversación lo rehidrata el checkpointer de LangGraph
-    a partir de thread_id=chat_id; aquí solo se incluye el HumanMessage del turno actual
-    (el mismo texto que envió el usuario).
+    Groups chat_id, run_id and the user's new message.
+    The complete conversation history is rehydrated by the LangGraph checkpointer
+    from thread_id=chat_id; only the current turn's HumanMessage is included here
+    (the same text the user sent).
     """
 
     chat_id: UUID
     run_id: UUID
-    # HumanMessage del turno (texto del usuario sin prefijos)
+    # The turn's HumanMessage (user text without prefixes)
     messages: list[BaseMessage]
     # Monotonic clock reading at turn start, used only to log the turn duration.
     started_at: float = field(default_factory=time.monotonic)
@@ -57,7 +57,7 @@ class TurnContext:
 
 @dataclass
 class AgentTurnResult:
-    """Resultado de un turno completo de conversación."""
+    """Result of a complete conversation turn."""
 
     reply: str
     chat_id: UUID

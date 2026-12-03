@@ -1,7 +1,7 @@
-"""TypedDicts para los resultados serializados de MemorySerializer.
+"""TypedDicts for the serialized results of MemorySerializer.
 
-Representan la estructura exacta de los dicts que las memory tools
-construyen para enviar al LLM como contexto JSON.
+They represent the exact structure of the dicts that the memory tools
+build to send to the LLM as JSON context.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import TypedDict
 
 
 class AgentRunSummary(TypedDict):
-    """Resumen serializado de un AgentRun para el contexto del LLM."""
+    """Serialized summary of an AgentRun for the LLM context."""
 
     id: str
     chat_id: str | None
@@ -24,7 +24,7 @@ class AgentRunSummary(TypedDict):
 
 
 class AgentEventSummary(TypedDict):
-    """Resumen serializado de un AgentEvent para el contexto del LLM."""
+    """Serialized summary of an AgentEvent for the LLM context."""
 
     event_type: str
     ts: str
@@ -32,7 +32,7 @@ class AgentEventSummary(TypedDict):
 
 
 class ChatMessageSummary(TypedDict):
-    """Resumen serializado de un ChatMessage para el contexto del LLM."""
+    """Serialized summary of a ChatMessage for the LLM context."""
 
     role: str
     message_type: str

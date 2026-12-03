@@ -1,4 +1,4 @@
-"""TypedDicts para los payloads de eventos que se persisten en agent_events."""
+"""TypedDicts for the event payloads persisted in agent_events."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from type_defs.models.common.json_types import JsonDict
 
 
 class ToolResultLogEntry(TypedDict, total=False):
-    """Una salida de herramienta registrada en llm_start (contexto previo al modelo)."""
+    """A tool output recorded in llm_start (context prior to the model)."""
 
     tool_name: str | None
     tool_call_id: str
@@ -16,7 +16,7 @@ class ToolResultLogEntry(TypedDict, total=False):
 
 
 class LlmStartPayload(TypedDict, total=False):
-    """Payload del evento llm_start. Campos que se persisten en DB."""
+    """Payload of the llm_start event. Fields persisted in the DB."""
 
     model: str | None
     step: int | str
@@ -26,7 +26,7 @@ class LlmStartPayload(TypedDict, total=False):
 
 
 class LlmEndPayload(TypedDict, total=False):
-    """Payload del evento llm_end. Campos que se persisten en DB."""
+    """Payload of the llm_end event. Fields persisted in the DB."""
 
     input_tokens: int
     output_tokens: int
@@ -34,13 +34,13 @@ class LlmEndPayload(TypedDict, total=False):
 
 
 class LlmErrorPayload(TypedDict):
-    """Payload del evento llm_error. Campos que se persisten en DB."""
+    """Payload of the llm_error event. Fields persisted in the DB."""
 
     error: str
 
 
 class ToolStartPayload(TypedDict, total=False):
-    """Payload del evento tool_start. Campos que se persisten en DB."""
+    """Payload of the tool_start event. Fields persisted in the DB."""
 
     tool_name: str | None
     input: JsonDict
@@ -48,14 +48,14 @@ class ToolStartPayload(TypedDict, total=False):
 
 
 class ToolEndPayload(TypedDict):
-    """Payload del evento tool_end. Campos que se persisten en DB."""
+    """Payload of the tool_end event. Fields persisted in the DB."""
 
     result: str | JsonDict | None
     duration_seconds: float | None
 
 
 class ToolErrorPayload(TypedDict, total=False):
-    """Payload del evento tool_error. Campos que se persisten en DB."""
+    """Payload of the tool_error event. Fields persisted in the DB."""
 
     error: str
     duration_seconds: float

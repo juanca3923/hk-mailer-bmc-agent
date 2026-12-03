@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Final, Literal
 
-# Constantes en tiempo de ejecución (mismos strings que persiste el callback).
-# ``Final`` hace que mypy las infiera como ``Literal[...]`` y no como ``str``.
+# Runtime constants (same strings the callback persists).
+# ``Final`` makes mypy infer them as ``Literal[...]`` and not as ``str``.
 EVENT_LLM_START: Final = "llm_start"
 EVENT_LLM_END: Final = "llm_end"
 EVENT_LLM_ERROR: Final = "llm_error"

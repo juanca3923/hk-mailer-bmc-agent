@@ -10,7 +10,7 @@ from type_defs.models.common.json_types import JsonDict
 
 
 class EventDetail(BaseModel):
-    """Un evento de una run (tipo, timestamp, payload)."""
+    """An event of a run (type, timestamp, payload)."""
 
     event_type: str
     ts: datetime
@@ -18,7 +18,7 @@ class EventDetail(BaseModel):
 
 
 class RunDetailResponse(BaseModel):
-    """Detalle de una run con sus eventos."""
+    """Detail of a run with its events."""
 
     id: str
     started_at: datetime
@@ -34,7 +34,7 @@ class RunDetailResponse(BaseModel):
 
 
 class RunTokensSummary(BaseModel):
-    """Resumen de tokens de una run (id + input/output)."""
+    """Token summary of a run (id + input/output)."""
 
     id: str
     total_input_tokens: int | None

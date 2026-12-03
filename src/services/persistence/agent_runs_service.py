@@ -40,7 +40,7 @@ class AgentRunsService:
         user_message: str,
         chat_id: UUID | None = None,
     ) -> None:
-        """Crea un run en estado running, opcionalmente asociado a un chat."""
+        """Create a run in running state, optionally tied to a chat."""
         async with get_session() as session:
             run = AgentRun(
                 id=agent_run_id,
@@ -60,7 +60,7 @@ class AgentRunsService:
         final_reply: str | None,
         error_text: str | None,
     ) -> None:
-        """Cierra el run con estado terminal y métricas derivadas de eventos llm_end."""
+        """Close the run with a terminal status and metrics derived from llm_end events."""
         now = datetime.now(timezone.utc)
         async with get_session() as session:
             run = await session.get(AgentRun, agent_run_id)
@@ -114,7 +114,7 @@ class AgentRunsService:
         )
 
     async def finish_run_error(self, *, agent_run_id: UUID, error_text: str) -> None:
-        """Marca el run como fallido con texto de error."""
+        """Mark the run as failed with an error text."""
         await self._finish(
             agent_run_id=agent_run_id,
             status=RUN_STATUS_ERROR,
@@ -167,7 +167,7 @@ class AgentRunsService:
     async def get_last_run_with_events(
         self,
     ) -> tuple[AgentRun, list[AgentEvent]] | None:
-        """Último run por ``started_at`` descendente, con eventos ordenados por ``ts`` ascendente."""
+        """Last run by ``started_at`` descending, with events ordered by ``ts`` ascending."""
         async with get_session() as session:
             result = await session.execute(
                 select(AgentRun).options(selectinload(AgentRun.events)).order_by(AgentRun.started_at.desc()).limit(1)
@@ -183,5 +183,5 @@ class AgentRunsService:
 
 @lru_cache(maxsize=1)
 def get_agent_runs_service() -> AgentRunsService:
-    """Singleton del servicio de runs del agente."""
+    """Singleton of the agent runs service."""
     return AgentRunsService()

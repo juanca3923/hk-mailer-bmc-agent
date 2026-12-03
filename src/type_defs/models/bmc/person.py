@@ -1,4 +1,4 @@
-"""Resultados de buscar a una persona en CTM:People."""
+"""Results of looking up a person in CTM:People."""
 
 from __future__ import annotations
 

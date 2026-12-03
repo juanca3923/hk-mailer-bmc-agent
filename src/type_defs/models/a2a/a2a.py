@@ -1,4 +1,4 @@
-"""Tipos de dominio para el cliente A2A (peers remotos)."""
+"""Domain types for the A2A client (remote peers)."""
 
 from __future__ import annotations
 

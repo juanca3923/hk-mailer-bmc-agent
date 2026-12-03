@@ -1,4 +1,4 @@
-"""Contratos de BMC: guarda de escritura y escritor de un ticket."""
+"""BMC contracts: write gate and the writer of a ticket."""
 
 from __future__ import annotations
 

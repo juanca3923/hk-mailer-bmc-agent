@@ -1,12 +1,12 @@
-"""Protocolo A2A (JSON-RPC) embebido en la misma app FastAPI que POST /chat.
+"""A2A protocol (JSON-RPC) embedded in the same FastAPI app as POST /chat.
 
-Reutiliza ``app.state.graph`` y ``AgentRunner.run_agent_turn`` para un solo proceso,
-misma instancia de grafo y mismas tablas de chat/runs que la API REST.
+Reuses ``app.state.graph`` and ``AgentRunner.run_agent_turn`` for a single process,
+the same graph instance and the same chat/runs tables as the REST API.
 
-Soporta ``message/send`` y ``GET /.well-known/agent-card.json``. Otros métodos JSON-RPC
-devuelven error estándar sin implementar streaming ni ``tasks/get``.
+Supports ``message/send`` and ``GET /.well-known/agent-card.json``. Other JSON-RPC methods
+return the standard not-implemented error, without streaming or ``tasks/get``.
 
-Parseo y validación JSON-RPC: :mod:`http_api.a2a_jsonrpc`.
+JSON-RPC parsing and validation: :mod:`http_api.a2a_jsonrpc`.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def a2a_message_send_ready(
     parsed: A2AInboundMessageSendRequest | A2AInboundRpcFailure,
     graph: object,
 ) -> A2AInboundMessageSendRequest | A2AInboundRpcFailure:
-    """Validaciones previas al turno; devuelve la petición lista o el fallo JSON-RPC."""
+    """Checks before the turn; returns the ready request or the JSON-RPC failure."""
     if isinstance(parsed, A2AInboundRpcFailure):
         return parsed
     failure = a2a_preflight_failure(proc, parsed, graph)

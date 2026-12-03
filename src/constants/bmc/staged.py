@@ -1,4 +1,4 @@
-"""Constantes de los archivos de adjuntos de la carpeta compartida."""
+"""Constants for the attachment files of the shared folder."""
 
 from __future__ import annotations
 

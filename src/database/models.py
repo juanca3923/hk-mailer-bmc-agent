@@ -1,4 +1,4 @@
-"""Modelos de la base de datos."""
+"""Database models."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class Chat(Base):
 
     id: Mapped[UUID] = mapped_column(PG_UUID[UUID](as_uuid=True), primary_key=True, default=uuid4)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=NOW_SQL)
-    # Denormalizado para ordenar/listar chats sin JOIN costoso
+    # Denormalized to sort/list chats without an expensive JOIN
     last_message_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=NOW_SQL)
 
     messages: Mapped[list["ChatMessage"]] = relationship(
@@ -64,7 +64,7 @@ class ChatMessage(Base):
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
-    # Solo presente en mensajes role=assistant; traza al run que generó la respuesta
+    # Only present on role=assistant messages; traces the run that generated the reply
     agent_run_id: Mapped[UUID | None] = mapped_column(
         PG_UUID[UUID](as_uuid=True),
         ForeignKey("agent_runs.id", ondelete="SET NULL"),
@@ -81,7 +81,7 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID[UUID](as_uuid=True), primary_key=True, default=uuid4)
-    # Nullable para retrocompatibilidad con runs anteriores sin chat
+    # Nullable for backwards compatibility with earlier runs without a chat
     chat_id: Mapped[UUID | None] = mapped_column(
         PG_UUID[UUID](as_uuid=True),
         ForeignKey("chats.id", ondelete="SET NULL"),
@@ -109,7 +109,7 @@ class AgentRun(Base):
 
 
 class AgentEvent(Base):
-    """Evento de bajo nivel de una ejecución (llm_start, tool_start, llm_end, etc.)."""
+    """Low-level event of a run (llm_start, tool_start, llm_end, etc.)."""
 
     __tablename__ = "agent_events"
 
@@ -128,10 +128,10 @@ class AgentEvent(Base):
 
 
 class AgentMemoryFact(Base):
-    """Hecho persistido en el store cross-thread de LangGraph (AgentPostgresStore).
+    """Fact persisted in LangGraph's cross-thread store (AgentPostgresStore).
 
-    Cada fila representa un dato que el agente puede leer y escribir entre conversaciones
-    distintas. La clave lógica es (namespace, key); el valor es un dict JSONB libre.
+    Each row is a piece of data the agent can read and write across different
+    conversations. The logical key is (namespace, key); the value is a free JSONB dict.
     """
 
     __tablename__ = "agent_memory_facts"

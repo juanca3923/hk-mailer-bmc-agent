@@ -1,4 +1,4 @@
-"""Gestión del ciclo de vida del checkpointer de LangGraph con Postgres."""
+"""Lifecycle management of the LangGraph checkpointer with Postgres."""
 
 from __future__ import annotations
 
@@ -13,25 +13,27 @@ logger = get_logger()
 
 
 class CheckpointerManager:
-    """Gestiona el ciclo de vida del AsyncPostgresSaver y su pool de psycopg3.
+    """Manage the lifecycle of AsyncPostgresSaver and its psycopg3 pool.
 
-    Usa AsyncPostgresSaver.from_conn_string() que internamente crea y gestiona
-    un pool de conexiones con psycopg3. Diseñado para usarse como context manager
-    desde build_agent en el arranque del agente.
+    Uses AsyncPostgresSaver.from_conn_string(), which internally creates and manages
+    a connection pool with psycopg3. Designed to be used as a context manager
+    from build_agent at agent startup.
     """
 
     @classmethod
     @asynccontextmanager
     async def build(cls, settings: Settings) -> AsyncIterator[AsyncPostgresSaver]:
-        """Context manager que construye y entrega un AsyncPostgresSaver listo para usar.
+        """Context manager that builds and hands over a ready-to-use AsyncPostgresSaver.
 
-        Pasos:
-          1. Abre el saver via from_conn_string (psycopg3 gestiona el pool internamente).
-          2. Llama a saver.setup() para crear las tablas de checkpoints si no existen.
-          3. Entrega el saver; al salir del contexto psycopg3 cierra el pool.
+        Steps:
+          1. Open the saver via from_conn_string (psycopg3 manages the pool internally).
+          2. Call saver.setup() to create the checkpoint tables if they do not exist.
+          3. Hand over the saver; on leaving the context psycopg3 closes the pool.
 
-        Args:
-            settings: Configuración del proyecto (necesita asyncpg_url con formato postgresql://).
+        Parameters
+        ----------
+        settings : Settings
+            Project settings (needs asyncpg_url in postgresql:// format).
         """
         conn_string = settings.asyncpg_url
         logger.info("checkpointer: abriendo conexión psycopg3")

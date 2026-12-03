@@ -1,12 +1,12 @@
-"""Alias de tipos para estructuras JSON arbitrarias.
+"""Type aliases for arbitrary JSON structures.
 
-Usar JsonDict en lugar de dict[str, Any] para datos cuya estructura no es
-conocida en tiempo de compilación (columnas JSONB, payloads de eventos, etc.).
-El tipo resultante es más estricto: los valores se leen como `object` y
-requieren isinstance() o cast() para usarlos, en vez de silenciar el type-checker.
+Use JsonDict instead of dict[str, Any] for data whose structure is not
+known at compile time (JSONB columns, event payloads, etc.).
+The resulting type is stricter: values are read as `object` and
+require isinstance() or cast() to be used, instead of silencing the type checker.
 """
 
 from __future__ import annotations
 
-# Tipo para dicts JSON de estructura arbitraria (p. ej. JSONB, payloads de eventos).
+# Type for JSON dicts of arbitrary structure (e.g. JSONB, event payloads).
 JsonDict = dict[str, object]

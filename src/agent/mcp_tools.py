@@ -18,9 +18,9 @@ _logger = get_logger()
 @asynccontextmanager
 async def open_mcp_tools_streamable_http(urls: list[str]) -> AsyncIterator[list[BaseTool]]:
     """
-    Abre 1..N sesiones MCP por Streamable HTTP y expone todas sus tools.
+    Open 1..N MCP sessions over Streamable HTTP and expose all their tools.
 
-    Mantiene las sesiones abiertas mientras dure el contexto, para que las tools funcionen.
+    Keeps the sessions open for the lifetime of the context so the tools keep working.
     """
     tools: list[BaseTool] = []
     async with AsyncExitStack() as stack:

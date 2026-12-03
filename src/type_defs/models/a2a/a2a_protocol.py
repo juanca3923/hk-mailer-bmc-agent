@@ -1,19 +1,19 @@
-"""Tipos estructurados para JSON-RPC A2A (inbound AgentForge y outbound hacia peers).
+"""Structured types for A2A JSON-RPC (inbound AgentForge and outbound towards peers).
 
-``JsonDict`` (`type_defs.models.common.json_types`) cubre JSON de forma desconocida; aquí se
-definen TypedDict donde el contrato A2A / JSON-RPC es estable.
+``JsonDict`` (`type_defs.models.common.json_types`) covers JSON of unknown shape; here
+TypedDicts are defined where the A2A / JSON-RPC contract is stable.
 """
 
 from __future__ import annotations
 
 from typing import Literal, TypedDict
 
-# JSON-RPC 2.0: ``id`` puede ser string, número o ``null`` (omitido se representa como None).
+# JSON-RPC 2.0: ``id`` can be a string, a number or ``null`` (omitted is represented as None).
 JsonRpcId = str | int | float | None
 
 
 class JsonRpcErrorData(TypedDict):
-    """``error.data`` en la respuesta de error de JSON-RPC."""
+    """``error.data`` in the JSON-RPC error response."""
 
     code: int
     message: str
@@ -85,26 +85,26 @@ class A2AJsonRpcMessageSendEnvelope(TypedDict):
 
 
 class A2AInboundTaskStatus(TypedDict):
-    """``status`` en la respuesta exitosa de ``message/send`` (inbound)."""
+    """``status`` in the successful ``message/send`` response (inbound)."""
 
     state: Literal["completed", "failed"]
 
 
 class A2AInboundArtifactTextPart(TypedDict):
-    """``parts`` en la respuesta exitosa de ``message/send`` (inbound)."""
+    """``parts`` in the successful ``message/send`` response (inbound)."""
 
     kind: Literal["text"]
     text: str
 
 
 class A2AInboundArtifact(TypedDict):
-    """``artifacts`` en la respuesta exitosa de ``message/send`` (inbound)."""
+    """``artifacts`` in the successful ``message/send`` response (inbound)."""
 
     parts: list[A2AInboundArtifactTextPart]
 
 
 class A2AInboundMessageSendResultBody(TypedDict):
-    """Objeto ``result`` en la respuesta exitosa de ``message/send`` (inbound)."""
+    """``result`` object in the successful ``message/send`` response (inbound)."""
 
     contextId: str
     id: str
@@ -113,7 +113,7 @@ class A2AInboundMessageSendResultBody(TypedDict):
 
 
 class A2AInboundMessageSendSuccess(TypedDict):
-    """Objeto ``result`` en la respuesta exitosa de ``message/send`` (inbound)."""
+    """``result`` object in the successful ``message/send`` response (inbound)."""
 
     jsonrpc: Literal["2.0"]
     id: JsonRpcId

@@ -1,4 +1,4 @@
-"""Rutas, cabeceras, cookies, tiempos y partes multipart de la API REST de BMC."""
+"""Paths, headers, cookies, timeouts and multipart parts of BMC's REST API."""
 
 from __future__ import annotations
 

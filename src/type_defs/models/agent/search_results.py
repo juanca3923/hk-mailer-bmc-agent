@@ -1,4 +1,4 @@
-"""TypedDicts para los resultados de búsqueda del chat service."""
+"""TypedDicts for the chat service's search results."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from typing import TypedDict
 
 
 class ChatSearchResult(TypedDict):
-    """Resultado de una búsqueda en el historial de chats.
+    """Result of a search in the chat history.
 
-    Retornado por ChatService.search_chats y consumido por las memory tools.
+    Returned by ChatService.search_chats and consumed by the memory tools.
     """
 
     chat_id: str

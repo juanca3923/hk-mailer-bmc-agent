@@ -1,4 +1,4 @@
-"""Schemas Pydantic para los endpoints de chat."""
+"""Pydantic schemas for the chat endpoints."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ class ChatRequest(BaseModel):
     """Cuerpo de la petición POST /chat."""
 
     message: str
-    # ID del chat existente para continuar una conversación; None crea uno nuevo
+    # ID of the existing chat to continue a conversation; None creates a new one
     chat_id: UUID | None = None
 
 
@@ -28,7 +28,7 @@ class ChatResponse(BaseModel):
 
 
 class ChatMessageResponse(BaseModel):
-    """Un mensaje de chat serializado para la API."""
+    """A chat message serialized for the API."""
 
     id: UUID
     role: str
@@ -39,7 +39,7 @@ class ChatMessageResponse(BaseModel):
 
 
 class ChatSummaryResponse(BaseModel):
-    """Resumen de un chat para el listado GET /chats."""
+    """Summary of a chat for the GET /chats listing."""
 
     id: UUID
     created_at: datetime

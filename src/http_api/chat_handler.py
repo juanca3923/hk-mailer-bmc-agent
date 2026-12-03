@@ -46,7 +46,7 @@ class ChatHandler:
 
     @staticmethod
     def check_shutdown_or_raise() -> None:
-        """Lanza HTTPException 503 si el agente está en proceso de parada."""
+        """Raise HTTPException 503 if the agent is shutting down."""
         if agent_state.shutdown_requested:
             raise HTTPException(status_code=503, detail="Servicio en proceso de parada")
 
@@ -55,7 +55,7 @@ class ChatHandler:
         body: ChatRequest,
         graph: object,
     ) -> ChatResponse:
-        """Ejecuta el turno de chat dentro de la task cancelable."""
+        """Run the chat turn inside the cancellable task."""
         logger.info("chat: iniciando turno mensaje_len=%d", len(body.message))
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
@@ -81,7 +81,7 @@ class ChatHandler:
         body: ChatRequest,
         graph: object,
     ) -> AsyncIterator[bytes]:
-        """Itera eventos del turno en streaming y los emite como líneas SSE (UTF-8)."""
+        """Iterate the turn's streaming events and emit them as SSE lines (UTF-8)."""
         runner = get_agent_runner()
         events_svc = get_agent_events_service()
         try:

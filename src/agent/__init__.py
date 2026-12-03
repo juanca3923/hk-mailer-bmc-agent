@@ -1,7 +1,7 @@
-"""Núcleo del agente y CLI.
+"""Agent core and CLI.
 
-El punto de entrada ``main`` de la consola está en ``agent.cli``; no se reexporta
-aquí para evitar importaciones circulares al cargar ``agent.runtime.runner``.
+The console entry point ``main`` lives in ``agent.cli``; it is not re-exported
+here to avoid circular imports when ``agent.runtime.runner`` loads.
 """
 
 from __future__ import annotations

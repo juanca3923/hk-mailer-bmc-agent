@@ -17,15 +17,15 @@ from type_defs.models.agent.agent_turn import TurnRequest
 
 
 class AgentCLI:
-    """CLI para AgentForge.
+    """CLI for AgentForge.
 
-    Cada sesión CLI crea un chat nuevo en DB. El contexto de la conversación
-    se carga desde la DB en cada turno (igual que en el modo HTTP).
+    Each CLI session creates a new chat in the DB. The conversation context
+    is loaded from the DB on every turn (same as in HTTP mode).
 
-    El protocolo A2A como **servidor** (Agent Card y JSON-RPC) solo está disponible
-    al ejecutar ``agent-forge-http`` (cliente HTTP). En consola sí puedes usar
-    **cliente** A2A hacia otros agentes vía ``A2A_PEER_URLS`` y las tools internas
-    ``a2a_list_remote_agents`` / ``a2a_send_to_remote`` del mismo grafo.
+    The A2A protocol as a **server** (Agent Card and JSON-RPC) is only available
+    when running ``agent-forge-http`` (HTTP client). In the console you can use the A2A
+    **client** towards other agents through ``A2A_PEER_URLS`` and the internal tools
+    ``a2a_list_remote_agents`` / ``a2a_send_to_remote`` of the same graph.
     """
 
     # Upper bound for one REPL line before passing to the agent (CWE-20: bounded stdin).
@@ -79,7 +79,7 @@ class AgentCLI:
         self.logger = get_logger()
         self.user_logger = get_user_logger()
         self.status: StatusAgent = "DOWN"
-        # Se asigna al iniciar el REPL; None hasta entonces
+        # Assigned when the REPL starts; None until then
         self.chat_id: UUID | None = None
 
     def _log_remote_a2a_peers_if_any(self, graph: object) -> None:
@@ -111,9 +111,9 @@ class AgentCLI:
         )
 
     async def _run_turn(self, user_input: str, graph: object) -> str:
-        """Ejecuta un turno no-streaming y retorna la respuesta del agente.
+        """Run one non-streaming turn and return the agent's reply.
 
-        Delega toda la lógica de persistencia a AgentRunner.
+        All persistence logic is delegated to AgentRunner.
         """
         self.status = "DOING_TASK"
         runner = get_agent_runner()
@@ -126,9 +126,9 @@ class AgentCLI:
         return result.reply
 
     async def _stream_turn(self, user_input: str, graph: object) -> None:
-        """Versión streaming del turno: imprime tokens a medida que llegan.
+        """Streaming version of the turn: prints tokens as they arrive.
 
-        Delega en ``AgentRunner.stream_agent_turn`` (misma lógica que HTTP SSE).
+        Delegates to ``AgentRunner.stream_agent_turn`` (same logic as HTTP SSE).
         """
         self.status = "DOING_TASK"
         runner = get_agent_runner()

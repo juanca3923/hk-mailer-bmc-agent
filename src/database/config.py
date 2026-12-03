@@ -1,4 +1,4 @@
-"""Configuración de base de datos para el motor SQLAlchemy y Alembic."""
+"""Database configuration for the SQLAlchemy engine and Alembic."""
 
 from __future__ import annotations
 
@@ -9,15 +9,15 @@ from config import Settings
 
 @lru_cache(maxsize=1)
 def _load_settings() -> Settings:
-    """Carga y cachea la configuración del proyecto (singleton de módulo)."""
+    """Load and cache the project configuration (module singleton)."""
     return Settings.load()
 
 
 class DatabaseConfig:
-    """Provee URLs y flags de configuración de la base de datos.
+    """Provide URLs and configuration flags of the database.
 
-    Centraliza la derivación de URLs (asyncpg para SQLAlchemy, psycopg para Alembic)
-    para que el resto del proyecto no repita la lógica de transformación.
+    Centralizes URL derivation (asyncpg for SQLAlchemy, psycopg for Alembic)
+    so the rest of the project does not repeat the transformation logic.
     """
 
     @staticmethod
@@ -27,9 +27,9 @@ class DatabaseConfig:
 
     @staticmethod
     def url_sync() -> str:
-        """URL de conexión síncrona para Alembic (postgresql+psycopg://).
+        """Synchronous connection URL for Alembic (postgresql+psycopg://).
 
-        Alembic usa un motor síncrono; se sustituye el driver asyncpg por psycopg v3.
+        Alembic uses a synchronous engine; the asyncpg driver is replaced by psycopg v3.
         """
         url = DatabaseConfig.url()
         if url.startswith("postgresql+asyncpg://"):
@@ -38,5 +38,5 @@ class DatabaseConfig:
 
     @staticmethod
     def echo() -> bool:
-        """Retorna True si el echo SQL está habilitado (para debug en desarrollo)."""
+        """Return True if SQL echo is enabled (for debugging in development)."""
         return bool(_load_settings().db_echo)

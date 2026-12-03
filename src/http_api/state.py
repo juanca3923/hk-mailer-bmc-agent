@@ -1,12 +1,12 @@
-"""Estado compartido del agente (uso en servicio HTTP).
+"""Shared agent state (used in the HTTP service).
 
-Por defecto (``allow_concurrent_turns=True``, ver ``HTTP_ALLOW_CONCURRENT_TURNS``)
-varios turnos HTTP/A2A pueden correr en paralelo: cada uno ya está aislado por su
-propio ``chat_id``/``thread_id`` en el checkpointer, así que correrlos a la vez no
-mezcla estado entre conversaciones distintas. Con ``allow_concurrent_turns=False`` es
-un run por turno: un turno nuevo se rechaza mientras haya uno en curso. En ambos casos
-un contador interno (``try_begin_task``/``end_task``) lleva la cuenta de turnos activos,
-así que ``status`` solo vuelve a ``UP`` cuando termina el último.
+By default (``allow_concurrent_turns=True``, see ``HTTP_ALLOW_CONCURRENT_TURNS``)
+several HTTP/A2A turns can run in parallel: each one is already isolated by its own
+``chat_id``/``thread_id`` in the checkpointer, so running them at the same time does
+not mix state between different conversations. With ``allow_concurrent_turns=False`` it is
+one run per turn: a new turn is rejected while one is in progress. In both cases an
+internal counter (``try_begin_task``/``end_task``) keeps the count of active turns,
+so ``status`` only goes back to ``UP`` when the last one ends.
 """
 
 from __future__ import annotations
@@ -29,18 +29,18 @@ class AgentState:
         return self._status
 
     def set_status(self, value: StatusAgent) -> None:
-        """Establecer el estado actual del agente y reiniciar el conteo de turnos en curso.
+        """Set the agent's current state and reset the count of turns in progress.
 
-        Uso reservado a transiciones externas (arranque/parada del agente, tests); los
-        turnos individuales se registran con ``try_begin_task``/``end_task``, que no
-        pasan por aquí.
+        Reserved for external transitions (agent start/stop, tests); individual
+        turns are recorded with ``try_begin_task``/``end_task``, which do not
+        go through here.
         """
         self._status = value
         self._active_tasks = 0
 
     @property
     def shutdown_requested(self) -> bool:
-        """Verificar si se ha solicitado la parada del agente."""
+        """Check whether the agent's stop has been requested."""
         return self._shutdown_requested
 
     def request_shutdown(self) -> None:
@@ -48,7 +48,7 @@ class AgentState:
         self._shutdown_requested = True
 
     def clear_shutdown_requested(self) -> None:
-        """Limpiar la solicitud de parada (p. ej. al volver a iniciar)."""
+        """Clear the stop request (e.g. when starting again)."""
         self._shutdown_requested = False
 
     @property
@@ -57,16 +57,16 @@ class AgentState:
         return self._allow_concurrent_turns
 
     def set_allow_concurrent_turns(self, value: bool) -> None:
-        """Fija la política de concurrencia (se establece una vez al arrancar el agente)."""
+        """Set the concurrency policy (set once when the agent starts)."""
         self._allow_concurrent_turns = value
 
     def try_begin_task(self) -> bool:
-        """Intenta reservar un turno nuevo; retorna si quedó registrado.
+        """Try to reserve a new turn; return whether it was registered.
 
-        Con ``allow_concurrent_turns=False`` y un turno ya en curso, no registra nada y
-        retorna ``False``. En cualquier otro caso suma al contador interno, pasa el
-        estado a ``DOING_TASK`` y retorna ``True``. Sin ningún ``await`` de por medio, la
-        operación es atómica frente a otras corrutinas del mismo loop de asyncio.
+        With ``allow_concurrent_turns=False`` and a turn already in progress, it registers
+        nothing and returns ``False``. Otherwise it adds to the internal counter, sets the
+        state to ``DOING_TASK`` and returns ``True``. With no ``await`` in between, the
+        operation is atomic with respect to other coroutines of the same asyncio loop.
         """
         if self._active_tasks > 0 and not self._allow_concurrent_turns:
             return False
@@ -75,7 +75,7 @@ class AgentState:
         return True
 
     def end_task(self) -> None:
-        """Registra el fin de un turno; vuelve a UP solo cuando no queda ninguno en curso."""
+        """Record the end of a turn; goes back to UP only when none is left in progress."""
         self._active_tasks = max(0, self._active_tasks - 1)
         if self._active_tasks == 0 and not self._shutdown_requested:
             self._status = "UP"

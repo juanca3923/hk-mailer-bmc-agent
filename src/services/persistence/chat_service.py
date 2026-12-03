@@ -1,4 +1,4 @@
-"""Servicio para gestión de chats y mensajes de conversación."""
+"""Service to manage chats and conversation messages."""
 
 from __future__ import annotations
 
@@ -27,13 +27,13 @@ class ChatService:
         self.logger = get_logger()
 
     # ------------------------------------------------------------------
-    # Gestión del chat
+    # Chat management
     # ------------------------------------------------------------------
 
     async def get_or_create_chat(self, chat_id: UUID | None) -> Chat:
-        """Devuelve el chat existente o crea uno nuevo si chat_id es None o no existe.
+        """Return the existing chat or create a new one if chat_id is None or does not exist.
 
-        Siempre retorna un Chat válido persistido en DB.
+        Always returns a valid Chat persisted in the DB.
         """
         if chat_id is not None:
             existing = await self._get_chat_by_id(chat_id)
@@ -71,7 +71,7 @@ class ChatService:
         self.logger.debug("touch_chat: id=%s ts=%s", chat_id, now.isoformat())
 
     # ------------------------------------------------------------------
-    # Gestión de mensajes
+    # Message management
     # ------------------------------------------------------------------
 
     async def save_message(
@@ -83,14 +83,20 @@ class ChatService:
         message_type: MessageType = MESSAGE_TYPE_NORMAL,
         agent_run_id: UUID | None = None,
     ) -> ChatMessage:
-        """Persiste un mensaje en el chat y actualiza last_message_at.
+        """Persist a message in the chat and update last_message_at.
 
-        Args:
-            chat_id: ID del chat al que pertenece el mensaje.
-            role: "user" o "assistant".
-            content: Texto del mensaje.
-            message_type: "normal", "error" o "cancelled".
-            agent_run_id: ID del run asociado (solo para mensajes del asistente).
+        Parameters
+        ----------
+        chat_id : UUID
+            ID of the chat the message belongs to.
+        role : str
+            "user" or "assistant".
+        content : str
+            Message text.
+        message_type : str
+            "normal", "error" or "cancelled".
+        agent_run_id : UUID | None
+            ID of the associated run (only for assistant messages).
         """
         async with get_session() as session:
             msg = ChatMessage(
@@ -120,11 +126,11 @@ class ChatService:
         chat_id: UUID,
         limit: int = 5,
     ) -> list[ChatMessage]:
-        """Retorna los últimos `limit` mensajes NORMALES del chat para contexto del LLM.
+        """Return the last `limit` NORMAL messages of the chat as context for the LLM.
 
-        Los mensajes de tipo 'error' y 'cancelled' se excluyen deliberadamente
-        para no contaminar el contexto conversacional del modelo.
-        Los resultados vienen en orden cronológico (más antiguos primero).
+        Messages of type 'error' and 'cancelled' are deliberately excluded
+        so as not to pollute the model's conversational context.
+        Results come in chronological order (oldest first).
         """
         async with get_session() as session:
             result = await session.execute(
@@ -138,7 +144,7 @@ class ChatService:
             )
             messages = result.scalars().all()
 
-        # Reordenar: de más antiguo a más reciente para inyectar en orden correcto
+        # Reorder: oldest to newest to inject in the right order
         ordered = list(reversed(messages))
         self.logger.debug(
             "get_context_messages: chat=%s mensajes=%d limit=%d",
@@ -153,9 +159,9 @@ class ChatService:
         chat_id: UUID,
         limit: int = 100,
     ) -> list[ChatMessage]:
-        """Retorna todos los mensajes del chat (incluidos error/cancelled) en orden cronológico.
+        """Return all the messages of the chat (including error/cancelled) in chronological order.
 
-        Útil para historial visible al usuario y para las tools internas del agente.
+        Useful for the history visible to the user and for the agent's internal tools.
         """
         async with get_session() as session:
             result = await session.execute(
@@ -166,7 +172,7 @@ class ChatService:
         return messages
 
     # ------------------------------------------------------------------
-    # Búsqueda y listado
+    # Search and listing
     # ------------------------------------------------------------------
 
     async def search_chats(
@@ -174,12 +180,12 @@ class ChatService:
         query: str,
         limit: int = 10,
     ) -> list[ChatSearchResult]:
-        """Busca chats cuyos mensajes contengan el texto indicado (ILIKE).
+        """Search chats whose messages contain the given text (ILIKE).
 
-        Retorna lista de dicts con id, preview del mensaje que hizo match y fecha.
+        Return a list of dicts with id, preview of the message that matched and date.
 
-        Nota: implementación con ILIKE. Para mayor escala considerar migrar a
-        búsqueda full-text con tsvector/tsquery de PostgreSQL.
+        Note: ILIKE implementation. For larger scale consider migrating to
+        PostgreSQL full-text search with tsvector/tsquery.
         """
         pattern = f"%{query}%"
         async with get_session() as session:

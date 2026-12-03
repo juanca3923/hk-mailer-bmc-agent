@@ -1,4 +1,4 @@
-"""Helpers para el ciclo de vida del agente en el servicio HTTP (FastAPI)."""
+"""Helpers for the agent lifecycle in the HTTP service (FastAPI)."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ async def start_agent(
     fast_app: FastAPI,
     stack: AsyncExitStack | None = None,
 ) -> None:
-    """Arranca el agente y lo deja en app.state (stack + graph).
-    Si se pasa stack (desde lifespan), se usa; si no, se crea uno (POST /start).
+    """Start the agent and leave it in app.state (stack + graph).
+    If a stack is passed (from the lifespan) it is used; otherwise one is created (POST /start).
     """
     settings = getattr(fast_app.state, "settings", None) or Settings.load()
     fast_app.state.settings = settings
@@ -37,7 +37,7 @@ async def start_agent(
 
 
 def _is_cancel_scope_task_error(exc: BaseException) -> bool:
-    """Detecta el error de anyio al cerrar en una tarea distinta a la que abrió."""
+    """Detect anyio's error when closing in a different task than the one that opened."""
     if isinstance(exc, RuntimeError) and "exit cancel scope" in str(exc).lower():
         return True
     if isinstance(exc, BaseExceptionGroup):
@@ -46,7 +46,7 @@ def _is_cancel_scope_task_error(exc: BaseException) -> bool:
 
 
 async def stop_agent(fast_app: FastAPI) -> None:
-    """Para el agente y libera recursos (cierra el stack). Cancela chats en curso."""
+    """Stop the agent and free resources (closes the stack). Cancels chats in progress."""
     chat_tasks: set[asyncio.Task[object]] = getattr(fast_app.state, "chat_tasks", set())
     for task in list(chat_tasks):
         task.cancel()

@@ -1,4 +1,4 @@
-"""Callback handler que instrumenta una ejecución del agente asociada a agent_run_id."""
+"""Callback handler that instruments an agent run tied to an agent_run_id."""
 
 from __future__ import annotations
 
@@ -41,10 +41,10 @@ logger = get_logger()
 
 
 class AgentRunCallbackHandler(AsyncCallbackHandler):
-    """Callback handler que instrumenta una ejecución del agente asociada a agent_run_id.
+    """Callback handler that instruments an agent run tied to an agent_run_id.
 
-    Persiste eventos (llm_start, llm_end, tool_start, tool_end, etc.) en la BD
-    a través de AgentEventsService, y/o los emite a una función de logging externa.
+    Persists events (llm_start, llm_end, tool_start, tool_end, etc.) in the DB
+    through AgentEventsService, and/or emits them to an external logging function.
     """
 
     def __init__(
@@ -70,7 +70,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         agent_run_id: UUID,
         events_service: AgentEventsService,
     ) -> list[AgentRunCallbackHandler]:
-        """Crea la lista de handlers de instrumentación para un agent_run_id."""
+        """Create the list of instrumentation handlers for an agent_run_id."""
         logger.debug(
             "build_callbacks: run_id=%s events_service=%s",
             agent_run_id,
@@ -79,11 +79,11 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         return [cls(agent_run_id=agent_run_id, events_service=events_service)]
 
     # ------------------------------------------------------------------
-    # Emisión de eventos
+    # Event emission
     # ------------------------------------------------------------------
 
     async def _emit(self, event_type: AgentEventType, event_payload: Mapping[str, object]) -> None:
-        # Los payloads son TypedDict; se pasan como ``dict`` plano a persistencia y logging.
+        # The payloads are TypedDicts; they are passed as a plain ``dict`` to persistence and logging.
         payload: JsonDict = dict(event_payload)
         if self._events_service is not None:
             try:
@@ -114,7 +114,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         parent_run_id: object = None,
         tags: object = None,
         metadata: object = None,
-        **kwargs: Any,  # noqa: ANN401 — firma impuesta por AsyncCallbackHandler
+        **kwargs: Any,  # noqa: ANN401 — signature imposed by AsyncCallbackHandler
     ) -> None:
         model = serialized.get("name")
         serialized_id = serialized.get("id")
@@ -144,7 +144,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         run_id: object,
         parent_run_id: object = None,
         tags: object = None,
-        **kwargs: Any,  # noqa: ANN401 — firma impuesta por AsyncCallbackHandler
+        **kwargs: Any,  # noqa: ANN401 — signature imposed by AsyncCallbackHandler
     ) -> None:
         input_tokens, output_tokens = self._helpers.extract_usage_tokens(response)
         logger.info(
@@ -189,7 +189,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         run_id: object,
         parent_run_id: object = None,
         tags: object = None,
-        **kwargs: Any,  # noqa: ANN401 — firma impuesta por AsyncCallbackHandler
+        **kwargs: Any,  # noqa: ANN401 — signature imposed by AsyncCallbackHandler
     ) -> None:
         err_str = TextUtils.truncate(repr(error), self._helpers.ERROR_TRUNCATE_CHARS)
         logger.error("llm_error: run=%s error=%s", self.agent_run_id, type(error).__name__)
@@ -213,7 +213,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         tags: object = None,
         metadata: object = None,
         inputs: JsonDict | None = None,
-        **kwargs: Any,  # noqa: ANN401 — firma impuesta por AsyncCallbackHandler
+        **kwargs: Any,  # noqa: ANN401 — signature imposed by AsyncCallbackHandler
     ) -> None:
         sid = serialized.get("id")
         tool_name = serialized.get("name") or (sid if isinstance(sid, str) else None)
@@ -242,7 +242,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         run_id: object,
         parent_run_id: object = None,
         tags: object = None,
-        **kwargs: Any,  # noqa: ANN401 — firma impuesta por AsyncCallbackHandler
+        **kwargs: Any,  # noqa: ANN401 — signature imposed by AsyncCallbackHandler
     ) -> None:
         duration_seconds: float | None = None
         tool_name = self._tool_names.pop(str(run_id), None)
@@ -269,7 +269,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         run_id: object,
         parent_run_id: object = None,
         tags: object = None,
-        **kwargs: Any,  # noqa: ANN401 — firma impuesta por AsyncCallbackHandler
+        **kwargs: Any,  # noqa: ANN401 — signature imposed by AsyncCallbackHandler
     ) -> None:
         duration_seconds: float | None = None
         tool_name = self._tool_names.pop(str(run_id), None)
