@@ -11,6 +11,8 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 - **Cambios**: `AgentRunner.run_agent_turn`/`stream_agent_turn` reciben un `TurnRequest` (`type_defs`) en vez de 7 parámetros sueltos (llamadores: CLI, chat HTTP y A2A); `a2a_message_send` y las tools `create_*` sacan pasos a funciones auxiliares; `BmcClient._request_with_retry` pierde el parámetro `data`, que nadie usaba.
 - **Sin cambio de comportamiento**: pruebas de caracterización nuevas de los turnos del runner (13) y de `_request_with_retry` (5) pasan antes y después.
 - **Para quien tenga ramas abiertas**: el lint ahora falla si una función supera 3 `return`, 5 parámetros o 15 locales.
+- **Revisión de código** (skill `review-file`, sin cambio de lógica): se renombraron las 20 variables de una letra de `src/`, se separó una asignación múltiple y se borró el código muerto heredado del servidor MCP (`config/logging_config.py`, `McpServerSettings`, `MCPValidationError`, `BmcValuesBody`: sin ninguna referencia en `src`, pruebas, documentación ni scripts). Los 197 docstrings y unos 40 comentarios que estaban en español pasaron al inglés (idioma del estándar), con `Args:`/`Returns:` de estilo Google convertidos a NumPy; los textos que ven el usuario o el LLM no se tocaron.
+- **Revisado y no aplicado a propósito**: los `Literal[...]` que usan las tools de BMC (cambiarlos a `StrEnum` modifica el esquema JSON que recibe el LLM: pasaría de lista inline a `$ref`), los `type: ignore` de `runner.py` (tipar el grafo exige cambiar `build_agent` y todos los llamadores), y `api_client.py` (681 líneas, por debajo del límite de 1000). Quedan listados en `docs/LINT_EXCEPTIONS.md`.
 
 ---
 
