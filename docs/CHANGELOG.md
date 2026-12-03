@@ -9,7 +9,7 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 - **Antes**: `.pylintrc` y `ruff.toml` admitían 6 `return` por función aunque el estándar del repo (`.claude/rules/estandar-python.md`) pide 3, así que ni pylint ni ruff avisaban de nada.
 - **Ahora**: `max-returns=3` en ambos. Con ese límite solo fallaba `run_guarded_write` (5 `return`); se parte en dos funciones auxiliares (`_resolve_state` y `_guard`) sin cambiar su lógica ni su orden de guardas (las pruebas de guardas de órdenes de trabajo e incidentes la cubren).
-- **Pendiente** (decisión de diseño, no incluida): `max-args` (9) y `max-locals` (pylint 20, ruff 15) siguen por encima de lo que dice el estándar (5 y 15); bajarlos obliga a cambiar firmas de `AgentRunner`, `AgentRunCallback` y las tools de creación.
+- **Pendiente** (decisión de diseño, no incluida): `max-args` (9) y `max-locals` (pylint 20, ruff 15) siguen por encima de lo que dice el estándar (5 y 15); bajarlos obliga a cambiar firmas de `AgentRunner`, `AgentRunCallback` y las tools de creación. Las 10 funciones afectadas y todos los silenciadores de alertas (`# pylint: disable`, `# noqa`, `# type: ignore`) quedan inventariados, con su motivo y su estado, en el nuevo `docs/LINT_EXCEPTIONS.md`.
 
 ---
 
