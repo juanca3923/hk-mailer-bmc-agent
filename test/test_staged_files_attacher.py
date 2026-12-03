@@ -12,6 +12,8 @@ import pytest
 
 from constants.bmc.messages import (
     USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED,
+    USER_ERROR_MESSAGE_NETWORK,
+    USER_ERROR_MESSAGE_TIMEOUT,
     USER_ERROR_MESSAGE_WRITE_DISABLED,
 )
 from services.bmc.staged_files import StagedFilesAttacher
@@ -238,16 +240,59 @@ async def test_base_dir_not_configured_fails(base: Path) -> None:
     assert result.message == USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED
 
 
-async def test_a_failed_note_is_reported_and_the_other_notes_continue(base: Path) -> None:
-    stage(base, {'a.txt': b'x', 'b.txt': b'x', 'c.txt': b'x', 'd.txt': b'x'})
-    writer = FakeWriter(failures={'b.txt': BaseOutput(success=False, message='Error: ticket cerrado')})
+async def test_when_a_note_fails_each_file_is_retried_alone_and_only_the_bad_one_is_discarded(base: Path) -> None:
+    stage(base, {'a.txt': b'x', 'b.txt': b'x', 'c.txt': b'x'})
+    writer = FakeWriter(failures={'b.txt': BaseOutput(success=False, message='Error: BMC 500')})
 
     result = await make(base, writer).attach(STAGING_ID)
 
-    assert writer.shown == ['adjunto_4.txt']  # the first note (a, b, c) failed; the second (d) went through
+    assert writer.shown == ['adjunto_1.txt', 'adjunto_3.txt']  # b.txt (adjunto_2) never made it
     assert result.success is False
-    failed = [{'name': name, 'message': 'Error: ticket cerrado'} for name in ('a.txt', 'b.txt', 'c.txt')]
-    assert report(result)['failed'] == failed
+    failed = report(result)['failed']
+    assert [item['name'] for item in failed] == ['b.txt']
+    assert 'plataforma' in failed[0]['detail']
+    assert len(writer.notes) == 1
+    assert 'b.txt: la plataforma (BMC) falló al adjuntarlo' in writer.notes[0]
+
+
+async def test_failure_reason_tells_a_timeout_from_a_network_error(base: Path) -> None:
+    stage(base, {'a.txt': b'x', 'b.txt': b'x'})
+    writer = FakeWriter(
+        failures={
+            'a.txt': BaseOutput(success=False, message=USER_ERROR_MESSAGE_TIMEOUT),
+            'b.txt': BaseOutput(success=False, message=USER_ERROR_MESSAGE_NETWORK),
+        }
+    )
+
+    await make(base, writer).attach(STAGING_ID)
+
+    assert 'a.txt: el servicio de BMC no respondió a tiempo al adjuntarlo' in writer.notes[0]
+    assert 'b.txt: no hubo conexión con BMC al intentar adjuntarlo' in writer.notes[0]
+
+
+async def test_earlier_failures_are_listed_in_the_last_note_that_goes_through(base: Path) -> None:
+    stage(base, {'a.txt': b'x', 'b.txt': b'x', 'c.txt': b'x', 'd.txt': b'x'})
+    writer = FakeWriter(failures={'a.txt': BaseOutput(success=False, message='Error: BMC 500')})
+
+    result = await make(base, writer).attach(STAGING_ID)
+
+    assert writer.shown == ['adjunto_2.txt', 'adjunto_3.txt', 'adjunto_4.txt']
+    assert 'a.txt: la plataforma (BMC) falló al adjuntarlo' in writer.batch_notes[-1]
+    assert writer.notes == []  # nothing left to say in a separate note
+    assert result.success is False
+
+
+async def test_skipped_and_failed_files_are_listed_together_in_one_note_when_the_only_note_fails(base: Path) -> None:
+    stage(base, {'a.txt': b'x', 'virus.exe': b'x'})
+    writer = FakeWriter(failures={'a.txt': BaseOutput(success=False, message='Error: BMC')})
+
+    result = await make(base, writer, allowed=frozenset({'txt'})).attach(STAGING_ID)
+
+    assert writer.batches == []
+    assert len(writer.notes) == 1
+    assert 'virus.exe: extensión no permitida (.exe)' in writer.notes[0]
+    assert 'a.txt: la plataforma (BMC) falló al adjuntarlo' in writer.notes[0]
+    assert result.success is False
 
 
 async def test_write_disabled_stops_the_run(base: Path) -> None:
@@ -261,17 +306,6 @@ async def test_write_disabled_stops_the_run(base: Path) -> None:
     assert result.message == USER_ERROR_MESSAGE_WRITE_DISABLED
     assert writer.batches == []
     assert writer.notes == []
-
-
-async def test_skipped_files_still_get_a_note_when_the_last_upload_fails(base: Path) -> None:
-    stage(base, {'a.txt': b'x', 'virus.exe': b'x'})
-    writer = FakeWriter(failures={'a.txt': BaseOutput(success=False, message='Error: BMC')})
-
-    result = await make(base, writer, allowed=frozenset({'txt'})).attach(STAGING_ID)
-
-    assert result.success is False
-    assert len(writer.notes) == 1
-    assert 'virus.exe: extensión no permitida (.exe)' in writer.notes[0]
 
 
 async def test_empty_manifest_is_success_and_creates_no_note(base: Path) -> None:

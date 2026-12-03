@@ -16,9 +16,12 @@ from commons.bmc.attachment_names import final_names
 from commons.bmc.staged_note import format_note
 from constants.bmc.messages import (
     USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED,
+    USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE,
+    USER_ERROR_MESSAGE_NETWORK,
     USER_ERROR_MESSAGE_STAGING_INVALID_ID,
     USER_ERROR_MESSAGE_STAGING_INVALID_MANIFEST,
     USER_ERROR_MESSAGE_STAGING_NOT_FOUND,
+    USER_ERROR_MESSAGE_TIMEOUT,
     USER_ERROR_MESSAGE_WRITE_DISABLED,
 )
 from constants.bmc.staged import (
@@ -196,29 +199,32 @@ class StagedFilesAttacher:
     async def _upload(
         self, folder: Path, eligible: list[tuple[str, str]], outcome: StagedOutcome
     ) -> BaseOutput | None:
-        """Upload the eligible files three per note; the last note also lists the skipped ones.
+        """Upload the eligible files three per note and leave a note with every file that was not attached.
 
-        Returns a ``BaseOutput`` only when the whole run must stop (writes are disabled).
+        When a note fails, its files are retried one by one so only the file BMC refuses is discarded. Skipped
+        files and failed files travel in the last note that goes through; whatever is left is listed in a note
+        without attachments. Returns a ``BaseOutput`` only when the whole run must stop (writes are disabled).
         """
         shown = final_names([name for name, _ in eligible])
         files = [StagedFile(name, shown_name, text) for (name, text), shown_name in zip(eligible, shown, strict=True)]
         step = MAX_ATTACHMENTS_PER_NOTE
         batches = [files[start : start + step] for start in range(0, len(files), step)]
-        skipped = [(item['name'], item['detail']) for item in outcome.skipped]
-        last_note_posted = False
+        listed: set[str] = set()
         for index, batch in enumerate(batches):
-            is_last = index == len(batches) - 1
-            result = await self._upload_batch(folder, batch, skipped if is_last else [])
+            pending = self._not_attached(outcome) if index == len(batches) - 1 else []
+            result = await self._upload_batch(folder, batch, pending)
             if result.success:
                 outcome.attached.extend(file.shown_name for file in batch)
-                last_note_posted = last_note_posted or is_last
+                listed.update(name for name, _ in pending)
             elif result.message == USER_ERROR_MESSAGE_WRITE_DISABLED:
                 return result
             else:
-                logger.warning('staged files upload failed: files=%d', len(batch))
-                outcome.failed.extend({'name': file.name, 'message': result.message} for file in batch)
-        if skipped and not last_note_posted:
-            await self._note_skipped(skipped)
+                stop = await self._retry_alone(folder, batch, outcome, result)
+                if stop is not None:
+                    return stop
+        remaining = [item for item in self._not_attached(outcome) if item[0] not in listed]
+        if remaining:
+            await self._note_skipped(remaining)
         return None
 
     async def _upload_batch(
@@ -228,6 +234,32 @@ class StagedFilesAttacher:
         note = format_note([(file.shown_name, file.description) for file in batch], skipped)
         paths = [(str(folder / file.name), file.shown_name) for file in batch]
         return await self._writer.attach_batch(paths, note)
+
+    async def _retry_alone(
+        self, folder: Path, batch: list[StagedFile], outcome: StagedOutcome, first: BaseOutput
+    ) -> BaseOutput | None:
+        """Retry the files of a failed note one by one; discard the ones that fail again.
+
+        A note with a single file is not retried: it is that file that failed. Returns a ``BaseOutput`` only when
+        writes are disabled.
+        """
+        logger.warning('staged files upload failed: files=%d; retrying one by one', len(batch))
+        for file in batch:
+            result = first if len(batch) == 1 else await self._upload_batch(folder, [file], [])
+            if result.success:
+                outcome.attached.append(file.shown_name)
+            elif result.message == USER_ERROR_MESSAGE_WRITE_DISABLED:
+                return result
+            else:
+                logger.warning('staged file discarded after a failed upload: name=%s', file.name)
+                detail = self._describe_failure(result.message)
+                outcome.failed.append({'name': file.name, 'message': result.message, 'detail': detail})
+        return None
+
+    @staticmethod
+    def _not_attached(outcome: StagedOutcome) -> list[tuple[str, str]]:
+        """Return ``(original name, reason)`` of every file left out so far: skipped first, then failed."""
+        return [(item['name'], item['detail']) for item in (*outcome.skipped, *outcome.failed)]
 
     def _skip_reason(self, folder: Path, name: str, outcome: StagedOutcome) -> str | None:
         """Return why ``name`` must not be uploaded, or ``None`` when it can be."""
@@ -253,6 +285,17 @@ class StagedFilesAttacher:
         result = await self._writer.note(format_note([], skipped))
         if not result.success:
             logger.warning('No se pudo dejar la nota de adjuntos omitidos (%d archivos)', len(skipped))
+
+    @staticmethod
+    def _describe_failure(message: str) -> str:
+        """Human-readable (Spanish) reason for a file that BMC did not accept, from the tool error text."""
+        if message == USER_ERROR_MESSAGE_TIMEOUT:
+            return 'el servicio de BMC no respondió a tiempo al adjuntarlo'
+        if message == USER_ERROR_MESSAGE_NETWORK:
+            return 'no hubo conexión con BMC al intentar adjuntarlo'
+        if message == USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE:
+            return 'BMC rechazó el archivo por su tamaño'
+        return 'la plataforma (BMC) falló al adjuntarlo'
 
     def _describe_reason(self, name: str, reason: str, outcome: StagedOutcome) -> str:
         """Human-readable (Spanish) reason shown in the ticket note for a file that was not attached."""
