@@ -150,7 +150,6 @@ class WorkInfoWorkOrderValues(BaseModel):
     view_access: str = Field(default="Public", alias="View Access")
     secure_work_log: str = Field(default="No", alias="Secure Work Log")
     detailed_description: str = Field(alias=DETAIL_DESCRIPTION_FIELD)
-    attachment_marker: str | None = Field(default=None, alias="z2AF Work Log01")
 
 
 class WorkInfoIncidentValues(BaseModel):
@@ -167,4 +166,3 @@ class WorkInfoIncidentValues(BaseModel):
     view_access: str = Field(default="Public", alias="View Access")
     secure_work_log: str = Field(default="No", alias="Secure Work Log")
     detailed_description: str = Field(alias=DETAIL_DESCRIPTION_FIELD)
-    attachment_marker: str | None = Field(default=None, alias="z2AF Work Log01")

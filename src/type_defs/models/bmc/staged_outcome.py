@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 
 @dataclass
@@ -13,3 +14,11 @@ class StagedOutcome:
     skipped: list[dict[str, str]] = field(default_factory=list)
     failed: list[dict[str, str]] = field(default_factory=list)
     sizes: dict[str, int] = field(default_factory=dict)
+
+
+class StagedFile(NamedTuple):
+    """One file of a staging folder that will be uploaded to the ticket."""
+
+    name: str
+    shown_name: str
+    description: str

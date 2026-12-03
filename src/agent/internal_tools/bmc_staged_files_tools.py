@@ -8,6 +8,7 @@ read by code from the shared folder and never enter an LLM context.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from langchain_core.tools import BaseTool
@@ -19,9 +20,7 @@ from services.bmc.incident_operations import IncidentOperations
 from services.bmc.staged_files import StagedFilesAttacher
 from services.bmc.work_order_operations import WorkOrderOperations
 from type_defs.models.bmc.inputs import (
-    AddIncidentAttachmentInput,
     AddIncidentNoteInput,
-    AddWorkOrderAttachmentInput,
     AddWorkOrderNoteInput,
 )
 from type_defs.models.bmc.outputs import BaseOutput
@@ -37,11 +36,9 @@ class IncidentTicketWriter:
         self._operations = operations
         self._incident_number = incident_number
 
-    async def attach(self, file_path: str, note_text: str) -> BaseOutput:
-        """Upload ``file_path`` as an Incident work log entry."""
-        return await self._operations.add_attachment(
-            AddIncidentAttachmentInput(incident_number=self._incident_number, note_text=note_text, file_path=file_path),
-        )
+    async def attach_batch(self, files: Sequence[tuple[str, str]], note_text: str) -> BaseOutput:
+        """Upload up to three files as ONE Incident work log entry."""
+        return await self._operations.add_attachment_batch(self._incident_number, files, note_text)
 
     async def note(self, note_text: str) -> BaseOutput:
         """Add a note to the Incident work log."""
@@ -57,11 +54,9 @@ class WorkOrderTicketWriter:
         self._operations = operations
         self._work_order_id = work_order_id
 
-    async def attach(self, file_path: str, note_text: str) -> BaseOutput:
-        """Upload ``file_path`` as a Work Order work info entry."""
-        return await self._operations.add_attachment(
-            AddWorkOrderAttachmentInput(work_order_id=self._work_order_id, note_text=note_text, file_path=file_path),
-        )
+    async def attach_batch(self, files: Sequence[tuple[str, str]], note_text: str) -> BaseOutput:
+        """Upload up to three files as ONE Work Order work info entry."""
+        return await self._operations.add_attachment_batch(self._work_order_id, files, note_text)
 
     async def note(self, note_text: str) -> BaseOutput:
         """Add a note to the Work Order work info."""

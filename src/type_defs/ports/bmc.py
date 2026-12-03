@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from type_defs.models.bmc.outputs import BaseOutput
@@ -17,8 +18,8 @@ class WriteGate(Protocol):
 class TicketWriter(Protocol):
     """Writes to one specific ticket (incident or work order)."""
 
-    async def attach(self, file_path: str, note_text: str) -> BaseOutput:
-        """Upload ``file_path`` as a work log entry with ``note_text``."""
+    async def attach_batch(self, files: Sequence[tuple[str, str]], note_text: str) -> BaseOutput:
+        """Upload up to three ``(file path, shown name)`` files in ONE work log entry with ``note_text``."""
 
     async def note(self, note_text: str) -> BaseOutput:
         """Add a work log note without attachment."""

@@ -18,6 +18,20 @@ DEFAULT_ALLOWED_EXTENSIONS = 'pdf,png,jpg,jpeg,gif,bmp,doc,docx,xls,xlsx,csv,txt
 ALWAYS_ALLOWED_EXTENSIONS = frozenset({'eml'})
 
 
+# The mailer always names the original email this way; the ticket shows it as ``mensajeOriginal.eml``.
+STAGED_ORIGINAL_EMAIL_NAME = 'correo_original.eml'
+
+
+ORIGINAL_EMAIL_DISPLAY_NAME = 'mensajeOriginal.eml'
+
+
+ATTACHMENT_DISPLAY_PREFIX = 'adjunto_'
+
+
+# A work log entry (note) holds at most this many attachments (``WORK_LOG_ATTACHMENT_FIELDS``).
+MAX_ATTACHMENTS_PER_NOTE = 3
+
+
 BYTES_PER_KB = 1024
 
 

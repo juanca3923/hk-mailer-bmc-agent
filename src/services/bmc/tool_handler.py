@@ -116,7 +116,7 @@ class BaseToolHandler:
             message = str(data)
         return BaseOutput(success=True, message=message)
 
-    def load_attachment(self, file_path: str) -> AttachmentPart:
+    def load_attachment(self, file_path: str, display_name: str | None = None) -> AttachmentPart:
         """Load and validate an attachment from disk.
 
         Only files inside ``attachment_base_dir`` are readable: the path is fully resolved
@@ -127,6 +127,8 @@ class BaseToolHandler:
         ----------
         file_path : str
             Path to the file to attach.
+        display_name : str | None, optional
+            Name BMC must show for the attachment; the file's own name when omitted.
 
         Returns
         -------
@@ -164,7 +166,9 @@ class BaseToolHandler:
             )
             raise MCPClientError(USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE, status_code=None)
         self._logger.debug("Attachment accepted: name=%s size=%d", path.name, size)
-        return AttachmentPart.from_path(path)
+        part = AttachmentPart.from_path(path)
+        part.display_name = display_name or part.filename
+        return part
 
 
 @functools.cache

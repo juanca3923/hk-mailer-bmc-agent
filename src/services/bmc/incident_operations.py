@@ -1,14 +1,13 @@
 """Incident write operations shared by agent tools."""
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 
 from commons.bmc.entry_values_mapper import EntryValuesMapper
 from commons.bmc.guarded_write import run_guarded_write, work_log_fields
 from commons.bmc.multipart_builder import MultipartBuilder
 from commons.bmc.ticket_guards import require_submitter, resolve_ticket_state_from_search
 from commons.bmc.toon_encoder import ToonResponseEncoder
-from constants.bmc.api import WORK_LOG_ATTACHMENT_MARKER
 from constants.bmc.defaults import (
     DEFAULT_COMPANY,
     DEFAULT_INCIDENT_SUPPORT_COMPANY,
@@ -293,16 +292,43 @@ class IncidentOperations:
         """
         async def post(_state: TicketState) -> BaseOutput:
             attachment = self._handler.load_attachment(data.file_path)
-            values = WorkInfoIncidentValues(
-                incident_number=data.incident_number,
-                attachment_marker=WORK_LOG_ATTACHMENT_MARKER,
-                **work_log_fields(data),
-            )
-            await self._handler.client.post_incident_work_log(MultipartBuilder.build(values, attachment))
+            values = WorkInfoIncidentValues(incident_number=data.incident_number, **work_log_fields(data))
+            await self._handler.client.post_incident_work_log(MultipartBuilder.build(values, [attachment]))
             logger.info("add_incident_attachment ok incident_number=%s", data.incident_number)
             return BaseOutput(success=True, message=f"Adjunto añadido a {data.incident_number}.")
 
         return await self._guarded_write(data.incident_number, post)
+
+    async def add_attachment_batch(
+        self, incident_number: str, files: Sequence[tuple[str, str]], note_text: str
+    ) -> BaseOutput:
+        """Post ONE work log note carrying up to three files, after guard checks.
+
+        Parameters
+        ----------
+        incident_number : str
+            Target Incident Number.
+        files : Sequence[tuple[str, str]]
+            ``(file path, name BMC must show)`` pairs, at most three.
+        note_text : str
+            Text of the single note.
+
+        Returns
+        -------
+        BaseOutput
+            Success or error output (a failed read of any file fails the whole note).
+        """
+        async def post(_state: TicketState) -> BaseOutput:
+            attachments = [self._handler.load_attachment(path, display_name=name) for path, name in files]
+            values = WorkInfoIncidentValues(
+                incident_number=incident_number,
+                **work_log_fields(AddIncidentNoteInput(incident_number=incident_number, note_text=note_text)),
+            )
+            await self._handler.client.post_incident_work_log(MultipartBuilder.build(values, attachments))
+            logger.info("add_incident_attachment_batch ok incident_number=%s files=%d", incident_number, len(files))
+            return BaseOutput(success=True, message=f"{len(files)} adjunto(s) añadido(s) a {incident_number}.")
+
+        return await self._guarded_write(incident_number, post)
 
     async def close(self, data: CloseIncidentInput) -> BaseOutput:
         """Close an incident: PUT In Progress, then PUT close (Resolved).

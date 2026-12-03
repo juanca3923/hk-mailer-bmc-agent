@@ -5,13 +5,13 @@ El mailer escribe ``<BMC_ATTACHMENT_BASE_DIR>/<staging_id>/`` con los archivos y
 """
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
 from constants.bmc.messages import (
     USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED,
-    USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE,
     USER_ERROR_MESSAGE_WRITE_DISABLED,
 )
 from services.bmc.staged_files import StagedFilesAttacher
@@ -19,21 +19,33 @@ from type_defs.models.bmc.outputs import BaseOutput
 
 STAGING_ID = '0b9f2c1e-7a54-4c1d-9d0e-3f6a1b2c4d5e'
 MAX_BYTES = 100
+MAX_PER_NOTE = 3
+TWO_NOTES = 2
 
 
 class FakeWriter:
-    """Records uploads and notes; ``failures`` maps a file name to the output to return."""
+    """Records every batch (one ticket note with up to three files) and standalone note.
+
+    ``failures`` maps an original file name to the output returned for any batch that includes it.
+    """
 
     def __init__(self, failures: dict[str, BaseOutput] | None = None) -> None:
         self.failures = failures or {}
-        self.attached: list[tuple[str, str]] = []
+        self.batches: list[list[tuple[str, str]]] = []  # per batch: (original name, shown name)
+        self.batch_notes: list[str] = []
         self.notes: list[str] = []
 
-    async def attach(self, file_path: str, note_text: str) -> BaseOutput:
-        name = Path(file_path).name
-        if name in self.failures:
-            return self.failures[name]
-        self.attached.append((name, note_text))
+    @property
+    def shown(self) -> list[str]:
+        return [shown for batch in self.batches for _, shown in batch]
+
+    async def attach_batch(self, files: Sequence[tuple[str, str]], note_text: str) -> BaseOutput:
+        names = [(Path(path).name, shown) for path, shown in files]
+        for original, _ in names:
+            if original in self.failures:
+                return self.failures[original]
+        self.batches.append(names)
+        self.batch_notes.append(note_text)
         return BaseOutput(success=True, message='ok')
 
     async def note(self, note_text: str) -> BaseOutput:
@@ -67,40 +79,85 @@ def report(result: BaseOutput) -> dict[str, list]:
     return json.loads(result.message)
 
 
-async def test_uploads_every_file_in_manifest_order_with_its_description(base: Path) -> None:
-    stage(base, {'correo_original.eml': b'eml', 'captura.png': b'png'})
+async def test_original_email_and_attachments_get_their_final_names_in_one_note(base: Path) -> None:
+    stage(base, {'correo_original.eml': b'eml', 'captura.PNG': b'png', 'informe.pdf': b'pdf'})
     writer = FakeWriter()
 
     result = await make(base, writer).attach(STAGING_ID)
 
     assert result.success is True
-    assert writer.attached == [('correo_original.eml', 'desc correo_original.eml'), ('captura.png', 'desc captura.png')]
-    assert report(result)['attached'] == ['correo_original.eml', 'captura.png']
+    assert len(writer.batches) == 1
+    assert writer.batches[0] == [
+        ('correo_original.eml', 'mensajeOriginal.eml'),
+        ('captura.PNG', 'adjunto_1.png'),
+        ('informe.pdf', 'adjunto_2.pdf'),
+    ]
+    assert report(result)['attached'] == ['mensajeOriginal.eml', 'adjunto_1.png', 'adjunto_2.pdf']
+    assert 'mensajeOriginal.eml: desc correo_original.eml' in writer.batch_notes[0]
+    assert 'adjunto_1.png: desc captura.PNG' in writer.batch_notes[0]
     assert writer.notes == []
 
 
-async def test_file_without_description_uses_its_name_as_note(base: Path) -> None:
+async def test_more_than_three_files_make_one_note_per_three(base: Path) -> None:
+    names = ['correo_original.eml', 'a.png', 'b.png', 'c.png', 'd.png']
+    stage(base, {name: b'x' for name in names})
+    writer = FakeWriter()
+
+    result = await make(base, writer).attach(STAGING_ID)
+
+    assert [len(batch) for batch in writer.batches] == [MAX_PER_NOTE, 2]
+    assert writer.shown == ['mensajeOriginal.eml', 'adjunto_1.png', 'adjunto_2.png', 'adjunto_3.png', 'adjunto_4.png']
+    assert result.success is True
+
+
+async def test_file_without_description_uses_its_name_in_the_note(base: Path) -> None:
     stage(base, {'a.log': b'x'}, manifest={'files': [{'name': 'a.log'}]})
     writer = FakeWriter()
     await make(base, writer).attach(STAGING_ID)
-    assert writer.attached == [('a.log', 'a.log')]
+    assert '- adjunto_1.log: a.log' in writer.batch_notes[0]
 
 
-async def test_oversized_file_is_skipped_and_one_note_lists_it(base: Path) -> None:
+async def test_oversized_file_is_listed_with_its_reason_in_the_same_note(base: Path) -> None:
     stage(base, {'ok.png': b'x', 'grande.bin': b'0' * (MAX_BYTES + 1), 'otro.bin': b'0' * (MAX_BYTES + 5)})
     writer = FakeWriter()
 
     result = await make(base, writer).attach(STAGING_ID)
 
-    assert [name for name, _ in writer.attached] == ['ok.png']
-    assert len(writer.notes) == 1
-    assert 'grande.bin' in writer.notes[0]
-    assert 'otro.bin' in writer.notes[0]
+    assert writer.shown == ['adjunto_1.png']
+    assert writer.notes == []  # the skipped files travel in the last upload note, not in a separate one
+    note = writer.batch_notes[0]
+    assert 'No se adjuntaron estos archivos del correo:' in note
+    assert 'grande.bin: supera el tamaño máximo permitido' in note
+    assert 'otro.bin: supera el tamaño máximo permitido' in note
     skipped = report(result)['skipped']
     assert {(item['name'], item['reason']) for item in skipped} == {
         ('grande.bin', 'too_large'),
         ('otro.bin', 'too_large'),
     }
+    assert result.success is True
+
+
+async def test_skipped_files_go_in_the_last_note_when_there_are_several(base: Path) -> None:
+    stage(base, {'a.png': b'x', 'b.png': b'x', 'c.png': b'x', 'd.png': b'x', 'virus.exe': b'x'})
+    writer = FakeWriter()
+
+    await make(base, writer, allowed=frozenset({'png'})).attach(STAGING_ID)
+
+    assert len(writer.batch_notes) == TWO_NOTES
+    assert 'No se adjuntaron' not in writer.batch_notes[0]
+    assert 'virus.exe: extensión no permitida (.exe)' in writer.batch_notes[1]
+
+
+async def test_when_nothing_can_be_attached_one_note_lists_every_file(base: Path) -> None:
+    stage(base, {'virus.exe': b'x'}, manifest={'files': [{'name': 'virus.exe'}, {'name': 'falta.txt'}]})
+    writer = FakeWriter()
+
+    result = await make(base, writer, allowed=frozenset({'txt'})).attach(STAGING_ID)
+
+    assert writer.batches == []
+    assert len(writer.notes) == 1
+    assert 'virus.exe: extensión no permitida (.exe)' in writer.notes[0]
+    assert 'falta.txt: no se encontró en la carpeta compartida' in writer.notes[0]
     assert result.success is True
 
 
@@ -110,9 +167,9 @@ async def test_file_listed_but_missing_is_skipped(base: Path) -> None:
 
     result = await make(base, writer).attach(STAGING_ID)
 
-    assert [name for name, _ in writer.attached] == ['esta.txt']
+    assert writer.shown == ['adjunto_1.txt']
     assert {(item['name'], item['reason']) for item in report(result)['skipped']} == {('falta.txt', 'missing')}
-    assert 'falta.txt' in writer.notes[0]
+    assert 'falta.txt: no se encontró' in writer.batch_notes[0]
 
 
 @pytest.mark.parametrize('name', ['../secreto.txt', 'sub/a.txt', '/etc/passwd', '..', '.', '.oculto', 'a\\b.txt'])
@@ -122,8 +179,9 @@ async def test_manifest_names_with_path_parts_are_never_uploaded(base: Path, nam
 
     result = await make(base, writer).attach(STAGING_ID)
 
-    assert [n for n, _ in writer.attached] == ['bueno.txt']
+    assert [original for batch in writer.batches for original, _ in batch] == ['bueno.txt']
     assert {(item['name'], item['reason']) for item in report(result)['skipped']} == {(name, 'invalid_name')}
+    assert f'{name}: el nombre del archivo no es válido' in writer.batch_notes[0]
 
 
 async def test_symlink_in_staging_folder_is_not_uploaded(base: Path, tmp_path: Path) -> None:
@@ -135,8 +193,9 @@ async def test_symlink_in_staging_folder_is_not_uploaded(base: Path, tmp_path: P
 
     result = await make(base, writer).attach(STAGING_ID)
 
-    assert [n for n, _ in writer.attached] == ['bueno.txt']
+    assert writer.shown == ['adjunto_1.txt']
     assert {item['name'] for item in report(result)['skipped']} == {'enlace.txt'}
+    assert 'enlace.txt: ruta no permitida' in writer.batch_notes[0]
 
 
 @pytest.mark.parametrize('staging_id', ['../x', '/etc', 'a/b', '', 'corto', 'x' * 65, 'con espacio 1234'])
@@ -146,7 +205,7 @@ async def test_invalid_staging_id_is_rejected_without_touching_disk_or_ticket(ba
     result = await make(base, writer).attach(staging_id)
 
     assert result.success is False
-    assert writer.attached == []
+    assert writer.batches == []
     assert writer.notes == []
 
 
@@ -154,7 +213,7 @@ async def test_missing_staging_folder_fails(base: Path) -> None:
     writer = FakeWriter()
     result = await make(base, writer).attach(STAGING_ID)
     assert result.success is False
-    assert writer.attached == []
+    assert writer.batches == []
 
 
 INVALID_MANIFESTS = ['no es json', '{"files": "nope"}', '[]', '{"files": [{"description": "sin nombre"}]}']
@@ -169,7 +228,7 @@ async def test_invalid_manifest_fails(base: Path, content: str) -> None:
     result = await make(base, writer).attach(STAGING_ID)
 
     assert result.success is False
-    assert writer.attached == []
+    assert writer.batches == []
 
 
 async def test_base_dir_not_configured_fails(base: Path) -> None:
@@ -179,41 +238,40 @@ async def test_base_dir_not_configured_fails(base: Path) -> None:
     assert result.message == USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED
 
 
-async def test_writer_failure_is_reported_and_the_rest_continue(base: Path) -> None:
-    stage(base, {'a.txt': b'x', 'b.txt': b'x', 'c.txt': b'x'})
+async def test_a_failed_note_is_reported_and_the_other_notes_continue(base: Path) -> None:
+    stage(base, {'a.txt': b'x', 'b.txt': b'x', 'c.txt': b'x', 'd.txt': b'x'})
     writer = FakeWriter(failures={'b.txt': BaseOutput(success=False, message='Error: ticket cerrado')})
 
     result = await make(base, writer).attach(STAGING_ID)
 
-    assert [n for n, _ in writer.attached] == ['a.txt', 'c.txt']
+    assert writer.shown == ['adjunto_4.txt']  # the first note (a, b, c) failed; the second (d) went through
     assert result.success is False
-    assert report(result)['failed'] == [{'name': 'b.txt', 'message': 'Error: ticket cerrado'}]
+    failed = [{'name': name, 'message': 'Error: ticket cerrado'} for name in ('a.txt', 'b.txt', 'c.txt')]
+    assert report(result)['failed'] == failed
 
 
-async def test_write_disabled_stops_at_the_first_file(base: Path) -> None:
+async def test_write_disabled_stops_the_run(base: Path) -> None:
     stage(base, {'a.txt': b'x', 'b.txt': b'x'})
     disabled = BaseOutput(success=False, message=USER_ERROR_MESSAGE_WRITE_DISABLED)
-    writer = FakeWriter(failures={'a.txt': disabled, 'b.txt': disabled})
+    writer = FakeWriter(failures={'a.txt': disabled})
 
     result = await make(base, writer).attach(STAGING_ID)
 
     assert result.success is False
     assert result.message == USER_ERROR_MESSAGE_WRITE_DISABLED
-    assert writer.attached == []
+    assert writer.batches == []
     assert writer.notes == []
 
 
-async def test_writer_reporting_too_large_counts_as_skipped_not_failed(base: Path) -> None:
-    """BMC rejects by its own limit even if the pre-check passed (e.g. file grew)."""
-    stage(base, {'a.txt': b'x'})
-    too_large = BaseOutput(success=False, message=USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE)
-    writer = FakeWriter(failures={'a.txt': too_large})
+async def test_skipped_files_still_get_a_note_when_the_last_upload_fails(base: Path) -> None:
+    stage(base, {'a.txt': b'x', 'virus.exe': b'x'})
+    writer = FakeWriter(failures={'a.txt': BaseOutput(success=False, message='Error: BMC')})
 
-    result = await make(base, writer).attach(STAGING_ID)
+    result = await make(base, writer, allowed=frozenset({'txt'})).attach(STAGING_ID)
 
-    assert result.success is True
-    assert {(i['name'], i['reason']) for i in report(result)['skipped']} == {('a.txt', 'too_large')}
-    assert 'a.txt' in writer.notes[0]
+    assert result.success is False
+    assert len(writer.notes) == 1
+    assert 'virus.exe: extensión no permitida (.exe)' in writer.notes[0]
 
 
 async def test_empty_manifest_is_success_and_creates_no_note(base: Path) -> None:
@@ -228,12 +286,14 @@ async def test_empty_manifest_is_success_and_creates_no_note(base: Path) -> None
 
 
 async def test_file_with_a_disallowed_extension_is_skipped_and_noted(base: Path) -> None:
-    stage(base, {'correo_original.eml': b'e', 'foto.png': b'p', 'virus.exe': b'x'})
+    stage(base, {'correo_original.eml': b'e', 'foto.png': b'p', 'virus.exe': b'x', 'sin_extension': b'x'})
     writer = FakeWriter()
 
     result = await make(base, writer, allowed=frozenset({'png'})).attach(STAGING_ID)
 
-    assert [name for name, _ in writer.attached] == ['correo_original.eml', 'foto.png']
-    assert {(item['name'], item['reason']) for item in report(result)['skipped']} == {('virus.exe', 'invalid_type')}
-    assert 'virus.exe' in writer.notes[0]
+    assert writer.shown == ['mensajeOriginal.eml', 'adjunto_1.png']
+    skipped = {(item['name'], item['reason']) for item in report(result)['skipped']}
+    assert skipped == {('virus.exe', 'invalid_type'), ('sin_extension', 'invalid_type')}
+    assert 'virus.exe: extensión no permitida (.exe)' in writer.batch_notes[0]
+    assert 'sin_extension: no tiene extensión' in writer.batch_notes[0]
     assert result.success is True

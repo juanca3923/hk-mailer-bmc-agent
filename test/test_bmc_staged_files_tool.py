@@ -15,8 +15,6 @@ from type_defs.models.bmc.ar_api import BmcEntry, BmcEntryListResponse, BmcEntry
 
 STAGING_ID = '0b9f2c1e-7a54-4c1d-9d0e-3f6a1b2c4d5e'
 MAX_BYTES = 2048
-TWO_FILES = 2
-FILE_PLUS_NOTE = 2
 
 
 class FakeSettings:
@@ -98,7 +96,7 @@ async def test_incident_files_go_to_the_incident_work_log(base: Path, monkeypatc
     payload = await run('incident', 'INC1')
 
     assert payload['success'] is True
-    assert len(client.incident_work_logs) == TWO_FILES
+    assert len(client.incident_work_logs) == 1  # both files travel in ONE note
     assert client.work_infos == []
 
 
@@ -110,7 +108,7 @@ async def test_work_order_files_go_to_work_info(base: Path, monkeypatch: pytest.
     payload = await run('work_order', 'WO1')
 
     assert payload['success'] is True
-    assert len(client.work_infos) == TWO_FILES
+    assert len(client.work_infos) == 1  # both files travel in ONE note
     assert client.incident_work_logs == []
 
 
@@ -122,8 +120,9 @@ async def test_oversized_file_is_not_uploaded_and_a_note_is_left(base: Path, mon
     payload = await run('incident', 'INC1')
 
     assert payload['success'] is True
-    assert len(client.incident_work_logs) == FILE_PLUS_NOTE  # 1 archivo + 1 nota con lo omitido
-    assert json.loads(payload['message'])['skipped'] == [{'name': 'enorme.bin', 'reason': 'too_large'}]
+    assert len(client.incident_work_logs) == 1  # 1 archivo y lo omitido, en la misma nota
+    skipped = json.loads(payload['message'])['skipped']
+    assert [(item['name'], item['reason']) for item in skipped] == [('enorme.bin', 'too_large')]
 
 
 async def test_write_disabled_uploads_nothing(base: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -5,6 +5,18 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 ---
 
+## 2026-12-03 — fix: los adjuntos del ticket se ven con su nombre y extensión, y en una sola nota
+
+- **Problema** (WO0000000010760/10762): todos los adjuntos aparecían con el nombre `adjunto` (sin extensión), uno por nota, y las notas decían cosas distintas. **Causa**: el agente mandaba en la entrada el valor fijo `z2AF Work Log01 = "adjunto"` (`WORK_LOG_ATTACHMENT_MARKER`) y BMC usa ese valor como nombre del archivo (`FileNameAttachment1 = adjunto`), no el de la parte multipart.
+- **Nombre**: el valor del campo de adjunto es ahora el nombre visible. El correo original (`correo_original.eml` del mailer) se ve como **`mensajeOriginal.eml`** y los demás, en el orden del manifest, como **`adjunto_<n>.<extensión>`** (extensión en minúsculas; se pierde el nombre original). También lo arregla `bmc_add_*_attachment` (queda con el nombre real del archivo).
+- **Una nota por tres archivos**: `WOI:WorkInfo` y `HPD:WorkLog` tienen tres campos de adjunto (`z2AF Work Log01/02/03`); `bmc_attach_staged_files` sube hasta tres por nota (más de tres = más notas). Probado en QA: 3 adjuntos en una entrada con `FileNameAttachment1/2/3` y `Number of Attachments` correctos, en orden de trabajo e incidente.
+- **Archivos omitidos**: ya no se avisaban todos. Ahora cada archivo que no se sube (extensión no permitida, sin extensión, demasiado grande, no encontrado, nombre o ruta no válidos) se lista con su motivo, en español, en la **última nota** (o en una nota sola si ninguno se pudo adjuntar).
+- **Reporte de la tool**: `attached` trae los nombres visibles; cada elemento de `skipped` suma `detail` con el motivo.
+- **Contrato con el mailer**: el correo original se reconoce por el nombre fijo `correo_original.eml`.
+- **Acción operativa**: reiniciar/reconstruir el agente.
+
+---
+
 ## 2026-12-03 — fix: el cierre de incidentes ya no toma propiedad ni pisa el título
 
 - **Síntoma** (QA, INC000000005611/5647/5648/5649): el primer PUT del cierre (`Assignee` + `In Progress` + descripción «Toma de propiedad previa al cierre») respondía 204 pero el estado seguía `Assigned`, BMC reasignaba el responsable y se perdía el título; el segundo PUT fallaba con 1291115 («transición no permitida de Assigned a Resolved»). El cierre fallaba siempre.

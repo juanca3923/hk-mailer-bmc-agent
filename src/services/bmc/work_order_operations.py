@@ -1,14 +1,13 @@
 """Work order write operations shared by agent tools."""
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 
 from commons.bmc.ar_query_builder import ArQueryBuilder
 from commons.bmc.entry_values_mapper import EntryValuesMapper
 from commons.bmc.guarded_write import run_guarded_write, work_log_fields
 from commons.bmc.multipart_builder import MultipartBuilder
 from commons.bmc.ticket_guards import require_submitter, resolve_ticket_state_from_search
-from constants.bmc.api import WORK_LOG_ATTACHMENT_MARKER
 from constants.bmc.fields import (
     AR_FIELD_REQUEST_ID,
     AR_FIELD_WORK_ORDER_ID,
@@ -123,16 +122,43 @@ class WorkOrderOperations:
         """
         async def post(_state: TicketState) -> BaseOutput:
             attachment = self._handler.load_attachment(data.file_path)
-            values = WorkInfoWorkOrderValues(
-                work_order_id=data.work_order_id,
-                attachment_marker=WORK_LOG_ATTACHMENT_MARKER,
-                **work_log_fields(data),
-            )
-            await self._handler.client.post_work_info(MultipartBuilder.build(values, attachment))
+            values = WorkInfoWorkOrderValues(work_order_id=data.work_order_id, **work_log_fields(data))
+            await self._handler.client.post_work_info(MultipartBuilder.build(values, [attachment]))
             logger.info("add_work_order_attachment ok work_order_id=%s", data.work_order_id)
             return BaseOutput(success=True, message=f"Adjunto añadido a {data.work_order_id}.")
 
         return await self._guarded_write(data.work_order_id, post)
+
+    async def add_attachment_batch(
+        self, work_order_id: str, files: Sequence[tuple[str, str]], note_text: str
+    ) -> BaseOutput:
+        """Post ONE work log note carrying up to three files, after guard checks.
+
+        Parameters
+        ----------
+        work_order_id : str
+            Target Work Order ID.
+        files : Sequence[tuple[str, str]]
+            ``(file path, name BMC must show)`` pairs, at most three.
+        note_text : str
+            Text of the single note.
+
+        Returns
+        -------
+        BaseOutput
+            Success or error output (a failed read of any file fails the whole note).
+        """
+        async def post(_state: TicketState) -> BaseOutput:
+            attachments = [self._handler.load_attachment(path, display_name=name) for path, name in files]
+            values = WorkInfoWorkOrderValues(
+                work_order_id=work_order_id,
+                **work_log_fields(AddWorkOrderNoteInput(work_order_id=work_order_id, note_text=note_text)),
+            )
+            await self._handler.client.post_work_info(MultipartBuilder.build(values, attachments))
+            logger.info("add_work_order_attachment_batch ok work_order_id=%s files=%d", work_order_id, len(files))
+            return BaseOutput(success=True, message=f"{len(files)} adjunto(s) añadido(s) a {work_order_id}.")
+
+        return await self._guarded_write(work_order_id, post)
 
     async def update_status(self, data: UpdateWorkOrderStatusInput) -> BaseOutput:
         """PUT work order status using Request ID from search, after guard checks.

@@ -28,5 +28,5 @@ class TicketHandlerContext(Protocol):
     def ensure_write_allowed(self) -> BaseOutput | None:
         """Return error output when writes are disabled."""
 
-    def load_attachment(self, file_path: str) -> AttachmentPart:
+    def load_attachment(self, file_path: str, display_name: str | None = None) -> AttachmentPart:
         """Load attachment from disk."""
