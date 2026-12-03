@@ -104,6 +104,41 @@ async def fetch_agent_card(client: httpx.AsyncClient, base_url: str, assistant_i
         return {}
 
 
+def _build_message_send_payload(user_text: str, context_id: str | None) -> A2AJsonRpcMessageSendEnvelope:
+    """Return the JSON-RPC ``message/send`` envelope for ``user_text`` (with ``contextId`` when given)."""
+    text_part: A2ATextContentPart = {"kind": "text", "text": user_text}
+    message: A2AOutboundUserMessage = {
+        "role": "user",
+        "parts": [text_part],
+        "messageId": str(uuid.uuid4()),
+    }
+    if context_id:
+        message["contextId"] = context_id
+    return {
+        "jsonrpc": "2.0",
+        "id": str(uuid.uuid4()),
+        "method": "message/send",
+        "params": {"message": message},
+    }
+
+
+def _parse_message_send_result(response: httpx.Response) -> JsonDict:
+    """Return the ``result`` object of a ``message/send`` response, or raise when it carries an error."""
+    response.raise_for_status()
+    body = response.json()
+    if not isinstance(body, dict):
+        raise RuntimeError("Respuesta A2A no es un objeto JSON")
+    envelope = cast(JsonDict, body)
+    if "error" in envelope:
+        error = envelope["error"]
+        detail = error.get("message", str(error)) if isinstance(error, dict) else str(error)
+        raise RuntimeError(f"A2A error: {detail}")
+    result = envelope.get("result")
+    if not isinstance(result, dict):
+        raise RuntimeError("A2A sin result en la respuesta")
+    return cast(JsonDict, result)
+
+
 async def a2a_message_send(
     client: httpx.AsyncClient,
     *,
@@ -114,41 +149,15 @@ async def a2a_message_send(
 ) -> JsonDict:
     """POST ``message/send``; retorna el objeto ``result`` o lanza."""
     rpc_url = a2a_jsonrpc_url(base_url, assistant_id)
-    text_part: A2ATextContentPart = {"kind": "text", "text": user_text}
-    message: A2AOutboundUserMessage = {
-        "role": "user",
-        "parts": [text_part],
-        "messageId": str(uuid.uuid4()),
-    }
-    if context_id:
-        message["contextId"] = context_id
-
-    payload: A2AJsonRpcMessageSendEnvelope = {
-        "jsonrpc": "2.0",
-        "id": str(uuid.uuid4()),
-        "method": "message/send",
-        "params": {"message": message},
-    }
+    payload = _build_message_send_payload(user_text, context_id)
     started = time.monotonic()
-    resp = await client.post(rpc_url, json=payload, headers={"Accept": "application/json"})
+    response = await client.post(rpc_url, json=payload, headers={"Accept": "application/json"})
     logger.info(
         "a2a message/send saliente: host=%s assistant=%s status=%s duración=%.1fs text_len=%d",
         urlsplit(base_url).hostname,
         assistant_id,
-        resp.status_code,
+        response.status_code,
         time.monotonic() - started,
         len(user_text),
     )
-    resp.raise_for_status()
-    body = resp.json()
-    if not isinstance(body, dict):
-        raise RuntimeError("Respuesta A2A no es un objeto JSON")
-    body_d = cast(JsonDict, body)
-    if "error" in body_d:
-        err = body_d["error"]
-        msg = err.get("message", str(err)) if isinstance(err, dict) else str(err)
-        raise RuntimeError(f"A2A error: {msg}")
-    result = body_d.get("result")
-    if not isinstance(result, dict):
-        raise RuntimeError("A2A sin result en la respuesta")
-    return cast(JsonDict, result)
+    return _parse_message_send_result(response)
