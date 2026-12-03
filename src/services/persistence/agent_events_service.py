@@ -1,4 +1,4 @@
-"""Persistencia de eventos de traza por ejecución (callbacks LLM/tools)."""
+"""Persistence of trace events per run (LLM/tools callbacks)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from type_defs.models.common.json_types import JsonDict
 
 
 class AgentEventsService:
-    """Inserta filas en ``agent_events`` sin interrumpir el agente si falla la BD."""
+    """Insert rows into ``agent_events`` without interrupting the agent if the DB fails."""
 
     def __init__(self) -> None:
         self.logger = get_logger()
@@ -26,7 +26,7 @@ class AgentEventsService:
         event_type: AgentEventType,
         payload: JsonDict,
     ) -> None:
-        """Inserta un evento de traza; los fallos de persistencia solo se registran en log."""
+        """Insert a trace event; persistence failures are only logged."""
         try:
             async with get_session() as session:
                 session.add(
@@ -45,5 +45,5 @@ class AgentEventsService:
 
 @lru_cache(maxsize=1)
 def get_agent_events_service() -> AgentEventsService:
-    """Singleton del servicio de eventos del agente."""
+    """Singleton of the agent events service."""
     return AgentEventsService()

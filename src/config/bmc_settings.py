@@ -1,92 +1,14 @@
-"""MCP and BMC configuration via Pydantic Settings.
+"""BMC configuration via Pydantic Settings.
 
 Values are read from the process environment only. No ``.env`` file is loaded at runtime.
 """
 
 from pathlib import Path
-from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from commons.bmc.attachment_extensions import parse_extensions
-
-
-class McpServerSettings(BaseSettings):
-    """MCP server settings for streamable HTTP transport.
-
-    Loaded from environment variables with prefix ``MCP_``.
-    """
-
-    model_config = SettingsConfigDict(
-        env_prefix='MCP_',
-        extra='ignore',
-    )
-
-    host: str = Field(
-        default='0.0.0.0',
-        description='Bind host for HTTP',
-        min_length=1,
-        max_length=253,
-    )
-    port: int = Field(
-        default=8000,
-        description='Port for HTTP',
-        ge=1,
-        le=65535,
-    )
-    log_level: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR'] = Field(
-        default='INFO',
-        description='Minimum level for root logger (console and file)',
-    )
-    log_file: str = Field(
-        default='logs/bmc_mcp.log',
-        description='Rotating log file path',
-        min_length=1,
-        max_length=1024,
-    )
-
-    @field_validator('log_level', mode='before')
-    @classmethod
-    def normalize_log_level(cls, value: object) -> str:
-        """Normalize log level env value to a supported literal.
-
-        Parameters
-        ----------
-        value : object
-            Raw setting value.
-
-        Returns
-        -------
-        str
-            One of DEBUG, INFO, WARNING, ERROR; defaults to INFO.
-        """
-        if isinstance(value, str) and value.strip():
-            upper = value.strip().upper()
-            if upper in ('DEBUG', 'INFO', 'WARNING', 'ERROR'):
-                return upper
-        return 'INFO'
-
-    @field_validator('port', mode='before')
-    @classmethod
-    def parse_port(cls, value: object) -> int:
-        """Parse port from int or string env value.
-
-        Parameters
-        ----------
-        value : object
-            Raw setting value.
-
-        Returns
-        -------
-        int
-            Port number; defaults to 8000 when unset or invalid.
-        """
-        if isinstance(value, int):
-            return value
-        if isinstance(value, str) and value.strip():
-            return int(value.strip())
-        return 8000
 
 
 class BmcSettings(BaseSettings):

@@ -157,7 +157,7 @@ def get_anthropic_llm(settings: Settings, temperature: float = 0.6, stream: bool
         temperature=temperature,
         streaming=stream,
     )
-    # ``bind`` devuelve un ``RunnableBinding`` que delega en el modelo; se trata como ``BaseChatModel``.
+    # ``bind`` returns a ``RunnableBinding`` that delegates to the model; it is treated as a ``BaseChatModel``.
     return cast("BaseChatModel", llm.bind(cache_control=ANTHROPIC_CACHE_CONTROL))
 
 

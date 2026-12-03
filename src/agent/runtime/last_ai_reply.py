@@ -1,4 +1,4 @@
-"""Extracción de la respuesta final visible al usuario desde mensajes de LangGraph."""
+"""Extraction of the final user-visible reply from LangGraph messages."""
 
 from __future__ import annotations
 
@@ -11,16 +11,16 @@ logger = get_logger()
 
 
 class ReplyExtractor:
-    """Extrae la última respuesta del agente visible al usuario desde una lista de mensajes."""
+    """Extract the agent's last user-visible reply from a list of messages."""
 
     def from_messages(self, messages: list[BaseMessage]) -> str:
-        """Retorna el texto final visible desde la salida de mensajes del grafo.
+        """Return the final visible text from the graph's message output.
 
-        Orden de preferencia:
-          1. Última AIMessage con contenido no vacío y sin tool_calls (respuesta post-tools).
-          2. Última AIMessage con cualquier contenido no vacío.
-          3. Último ToolMessage con contenido textual no vacío.
-          4. Fallback cuando ninguna condición aplica.
+        Order of preference:
+          1. Last AIMessage with non-empty content and no tool_calls (post-tools reply).
+          2. Last AIMessage with any non-empty content.
+          3. Last ToolMessage with non-empty textual content.
+          4. Fallback when no condition applies.
         """
         result = self.try_ai_no_tools(messages) or self.try_ai_any(messages) or self._try_tool_message(messages)
         if result:
@@ -69,12 +69,12 @@ class ReplyExtractor:
 
     @staticmethod
     def tool_message_text(msg: ToolMessage) -> str:
-        """Normaliza el contenido de un ToolMessage a string."""
+        """Normalize the content of a ToolMessage to a string."""
         if isinstance(msg.content, str):
             return msg.content
         if isinstance(msg.content, list):
             parts = [
                 content.get("text", content) if isinstance(content, dict) else str(content) for content in msg.content
             ]
-            return " ".join(str(p) for p in parts if p)
+            return " ".join(str(part) for part in parts if part)
         return str(msg.content)

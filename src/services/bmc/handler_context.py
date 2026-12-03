@@ -1,7 +1,7 @@
-"""Contrato del manejador de las operaciones sobre tickets.
+"""Contract of the handler for ticket operations.
 
-Vive aquí y no en ``type_defs/ports`` porque sus miembros son tipos de la capa de servicios y de configuración
-(``BmcClient``, ``BmcSettings``); un contrato en ``type_defs`` no puede importar hacia arriba.
+It lives here and not in ``type_defs/ports`` because its members are types of the services and configuration
+layers (``BmcClient``, ``BmcSettings``); a contract in ``type_defs`` cannot import upwards.
 """
 
 from __future__ import annotations

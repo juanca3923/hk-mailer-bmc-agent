@@ -1,4 +1,4 @@
-"""Nombres de los campos AR de BMC Helix."""
+"""Names of the BMC Helix AR fields."""
 
 from __future__ import annotations
 

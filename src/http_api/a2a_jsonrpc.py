@@ -1,6 +1,6 @@
-"""Validación y utilidades JSON-RPC A2A inbound ``message/send`` (sin FastAPI).
+"""Inbound A2A ``message/send`` JSON-RPC validation and utilities (without FastAPI).
 
-El servicio HTTP monta ``JSONResponse`` a partir de :class:`A2AInboundRpcFailure`.
+The HTTP service builds ``JSONResponse`` from :class:`A2AInboundRpcFailure`.
 """
 
 from __future__ import annotations
@@ -106,7 +106,7 @@ class A2AInboundMessageSendProcessor:
         self,
         body: JsonDict,
     ) -> tuple[A2AInboundRpcFailure | None, JsonRpcId, str, UUID | None]:
-        """Ejecuta la cadena de validación; el primer fallo detiene el resto."""
+        """Run the validation chain; the first failure stops the rest."""
         failure: A2AInboundRpcFailure | None = None
         req_id = self.extract_request_id(body)
         params_d: JsonDict | None = None

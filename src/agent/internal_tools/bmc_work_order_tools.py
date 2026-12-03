@@ -7,29 +7,6 @@ deliberately not imported from ``bmc_tools`` itself, to avoid a cyclic import wi
 the aggregator that registers this module's tools.
 """
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
-#
-# ``bmc_create_work_order`` exceeds the configured argument limit. This is not
-# fixable by restructuring the function, and disabling it here is intentional
-# rather than a workaround:
-#
-# LangChain's ``@tool`` decorator builds the JSON schema the LLM sees directly from
-# the function's *own* signature — one schema property per parameter, each with its
-# own type/default so the model can fill it independently. That flat parameter list
-# is the real, user-facing interface of the tool; it is not incidental complexity.
-#
-# Packing the parameters into a single ``dataclass``/Pydantic argument does not
-# reduce that complexity, it only hides it from Pylint's counter — and it does not
-# even work transparently: verified empirically that a function declared as
-# ``async def tool_fn(data: SomeModel)`` with ``args_schema=SomeModel`` still gets
-# called by LangChain with the model's fields as separate keyword arguments (never
-# a single packed object), raising ``TypeError: unexpected keyword argument``. The
-# only way to make a single-parameter signature actually work is ``**kwargs: Any``
-# reconstructing the model inside the function body — which trades a self-documented,
-# type-checked parameter list for an opaque one just to satisfy the linter, with no
-# behavior or schema benefit. The BMC creation form genuinely requires this many
-# independent fields (categorization tiers, product categories, etc.); the count
-# reflects that domain requirement, not a design smell.
 from __future__ import annotations
 
 import logging
@@ -145,6 +122,9 @@ async def _create_work_order_entry(handler: BaseToolHandler, values: CreateWorkO
 class WorkOrderTools(ToolSet):
     """The seven Work Order tools; the BMC handler is resolved on every call."""
 
+    # The BMC creation form requires all these fields, and LangChain builds the schema the LLM fills from this flat
+    # signature (a single model argument does not work); see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def create_work_order(
         self,
         summary: Annotated[
@@ -257,10 +237,6 @@ class WorkOrderTools(ToolSet):
         str
             JSON with ``success`` and ``message`` (TOON-encoded ids on success).
         """
-        handler = tool_handler.get_shared_handler()
-        blocked = handler.ensure_write_allowed()
-        if blocked is not None:
-            return blocked.model_dump_json()
         data = CreateWorkOrderInput(
             summary=summary,
             detailed_description=detailed_description,
@@ -275,6 +251,15 @@ class WorkOrderTools(ToolSet):
             priority=priority,
             assigned_group=assigned_group,
         )
+        return await self._create(data)
+
+    @staticmethod
+    async def _create(data: CreateWorkOrderInput) -> str:
+        """Create the Work Order of an already validated input and return the tool's JSON answer."""
+        handler = tool_handler.get_shared_handler()
+        blocked = handler.ensure_write_allowed()
+        if blocked is not None:
+            return blocked.model_dump_json()
         identity = await resolve_reporter_identity(handler.client, data.reporter_email)
         if isinstance(identity, BaseOutput):
             return identity.model_dump_json()
@@ -365,12 +350,12 @@ class WorkOrderTools(ToolSet):
         total = len(result.entries)
         rows = [
             WorkOrderByEmailRow(
-                work_order_id=str(e.values.data.get(AR_FIELD_WORK_ORDER_ID, '')),
-                status=str(e.values.data.get('Status', '')),
-                summary=str(e.values.data.get('Description', '')),
-                assigned_group=str(e.values.data.get(AR_FIELD_WORK_ORDER_ASGRP, '')),
+                work_order_id=str(entry.values.data.get(AR_FIELD_WORK_ORDER_ID, '')),
+                status=str(entry.values.data.get('Status', '')),
+                summary=str(entry.values.data.get('Description', '')),
+                assigned_group=str(entry.values.data.get(AR_FIELD_WORK_ORDER_ASGRP, '')),
             )
-            for e in result.entries[: data.limit]
+            for entry in result.entries[: data.limit]
         ]
         out = WorkOrdersByEmailData(
             email=data.email,
@@ -423,6 +408,8 @@ class WorkOrderTools(ToolSet):
         result = await WorkOrderOperations(tool_handler.get_shared_handler()).add_note(data)
         return result.model_dump_json()
 
+    # Each work log field is a parameter of the tool schema the LLM fills; see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def add_attachment(
         self,
         work_order_id: Annotated[str, Field(min_length=1, description='Target Work Order ID.')],

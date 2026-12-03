@@ -40,7 +40,7 @@ async def get_status() -> StatusResponse:
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: Request, body: ChatRequest) -> ChatResponse:
-    """Envía un mensaje al agente y devuelve la respuesta."""
+    """Send a message to the agent and return the reply."""
     graph = ChatHandler.get_graph_or_raise(request.app)
     ChatHandler.check_shutdown_or_raise()
     return await ChatHandler.run_registered_turn(request.app, body, graph)
@@ -48,7 +48,7 @@ async def chat(request: Request, body: ChatRequest) -> ChatResponse:
 
 @router.post("/chat/stream")
 async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
-    """Envía un mensaje al agente y devuelve la respuesta como SSE."""
+    """Send a message to the agent and return the reply as SSE."""
     graph = ChatHandler.get_graph_or_raise(request.app)
     ChatHandler.check_shutdown_or_raise()
     logger.info("chat/stream: iniciando turno mensaje_len=%d", len(body.message))
@@ -67,7 +67,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
 
 @router.get("/runs/last", response_model=RunDetailResponse)
 async def get_last_run() -> RunDetailResponse:
-    """Devuelve el detalle de la última run y sus eventos."""
+    """Return the detail of the last run and its events."""
     agent_runs_service: AgentRunsService = get_agent_runs_service()
     result = await agent_runs_service.get_last_run_with_events()
     if result is None:
@@ -84,7 +84,7 @@ async def get_last_run() -> RunDetailResponse:
         error_text=run_data.error_text,
         total_input_tokens=run_data.total_input_tokens,
         total_output_tokens=run_data.total_output_tokens,
-        events=[EventDetail(event_type=e.event_type, ts=e.ts, payload=e.payload) for e in events],
+        events=[EventDetail(event_type=event.event_type, ts=event.ts, payload=event.payload) for event in events],
     )
 
 
@@ -112,20 +112,20 @@ async def list_chats() -> list[ChatSummaryResponse]:
 
 @router.get("/chats/{chat_id}/messages", response_model=list[ChatMessageResponse])
 async def get_chat_messages(chat_id: UUID) -> list[ChatMessageResponse]:
-    """Devuelve el historial completo de un chat."""
+    """Return the complete history of a chat."""
     messages = await get_chat_service().get_all_messages(chat_id, limit=200)
     if not messages:
         raise HTTPException(status_code=404, detail="Chat no encontrado o sin mensajes")
     return [
         ChatMessageResponse(
-            id=m.id,
-            role=m.role,
-            message_type=m.message_type,
-            content=m.content,
-            ts=m.ts,
-            agent_run_id=m.agent_run_id,
+            id=message.id,
+            role=message.role,
+            message_type=message.message_type,
+            content=message.content,
+            ts=message.ts,
+            agent_run_id=message.agent_run_id,
         )
-        for m in messages
+        for message in messages
     ]
 
 
@@ -143,14 +143,14 @@ async def start(request: Request) -> JSONResponse:
             status_code=200,
             content={"status": "UP", "message": "Agente iniciado"},
         )
-    except AgentError as e:
+    except AgentError as exc:
         logger.exception("Error al iniciar el agente")
-        raise HTTPException(status_code=503, detail=str(e)) from e
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.post("/stop")
 async def stop(request: Request) -> JSONResponse:
-    """Para el agente y libera recursos. Servidor sigue; usa POST /start para reiniciar."""
+    """Stop the agent and free resources. The server keeps running; use POST /start to restart."""
     agent_state.request_shutdown()
     await stop_agent(request.app)
     return JSONResponse(

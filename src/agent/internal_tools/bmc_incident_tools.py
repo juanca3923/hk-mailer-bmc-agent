@@ -4,13 +4,9 @@ Split out of ``bmc_tools`` (which stays as the thin aggregator + registry) once 
 module grew past the repo's 1000-line-per-module limit. Shares the same lazy
 ``BaseToolHandler`` singleton via ``services.bmc.tool_handler.get_shared_handler()`` —
 deliberately not imported from ``bmc_tools`` itself, to avoid a cyclic import with
-the aggregator that registers this module's tools. See ``bmc_work_order_tools.py``
-for the full rationale behind the
-``too-many-arguments``/``too-many-positional-arguments`` disable below — the same
-applies here to ``bmc_create_incident``.
+the aggregator that registers this module's tools.
 """
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
 from __future__ import annotations
 
 import logging
@@ -72,6 +68,9 @@ def _incident_detail_from_search(
 class IncidentTools(ToolSet):
     """The six Incident tools; the BMC handler is resolved on every call."""
 
+    # The BMC creation form requires all these fields, and LangChain builds the schema the LLM fills from this flat
+    # signature (a single model argument does not work); see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def create_incident(
         self,
         description: Annotated[
@@ -180,7 +179,6 @@ class IncidentTools(ToolSet):
         str
             JSON with ``success`` and ``message`` (TOON-encoded ids on success).
         """
-        handler = tool_handler.get_shared_handler()
         data = CreateIncidentInput(
             description=description,
             detailed_decription=detailed_decription,
@@ -195,7 +193,12 @@ class IncidentTools(ToolSet):
             reported_source=reported_source,
             service_type=service_type,
         )
-        result = await IncidentOperations(handler).create(data)
+        return await self._create(data)
+
+    @staticmethod
+    async def _create(data: CreateIncidentInput) -> str:
+        """Create the Incident of an already validated input and return the tool's JSON answer."""
+        result = await IncidentOperations(tool_handler.get_shared_handler()).create(data)
         return result.model_dump_json()
 
     async def get_incident(
@@ -260,12 +263,12 @@ class IncidentTools(ToolSet):
         total = len(result.entries)
         rows = [
             IncidentByEmailRow(
-                incident_number=str(e.values.data.get(AR_FIELD_INCIDENT_NUMBER, '')),
-                status=str(e.values.data.get('Status', '')),
-                description=str(e.values.data.get('Description', '')),
-                assigned_group=str(e.values.data.get(AR_FIELD_INCIDENT_ASSIGNED_GROUP, '')),
+                incident_number=str(entry.values.data.get(AR_FIELD_INCIDENT_NUMBER, '')),
+                status=str(entry.values.data.get('Status', '')),
+                description=str(entry.values.data.get('Description', '')),
+                assigned_group=str(entry.values.data.get(AR_FIELD_INCIDENT_ASSIGNED_GROUP, '')),
             )
-            for e in result.entries[: data.limit]
+            for entry in result.entries[: data.limit]
         ]
         out = IncidentsByEmailData(
             email=data.email,
@@ -318,6 +321,8 @@ class IncidentTools(ToolSet):
         result = await IncidentOperations(tool_handler.get_shared_handler()).add_note(data)
         return result.model_dump_json()
 
+    # Each work log field is a parameter of the tool schema the LLM fills; see docs/LINT_EXCEPTIONS.md.
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def add_attachment(
         self,
         incident_number: Annotated[str, Field(min_length=1, description='Target Incident Number.')],

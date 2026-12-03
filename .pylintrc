@@ -1,5 +1,5 @@
 # Pylint 4: no usar suggestion-mode (opción retirada).
-# [DESIGN] respecto a server_assitant: max-locals=20, max-parents=10, min-public-methods=0.
+# [DESIGN] respecto a server_assitant: max-parents=10, min-public-methods=0; los límites de returns, args y locals siguen el estándar del repo (3, 5 y 15).
 # Resto alineado con server_assitant/.pylintrc; ejecutar en merge/CI (ver README).
 
 [MAIN]
@@ -48,15 +48,15 @@ valid-metaclass-classmethod-first-arg=mcs
 
 [DESIGN]
 
-max-args=9
+max-args=5
 max-attributes=7
 max-bool-expr=5
 max-branches=12
-max-locals=20
+max-locals=15
 max-parents=10
 max-positional-arguments=5
 max-public-methods=20
-max-returns=6
+max-returns=3
 max-statements=50
 min-public-methods=0
 

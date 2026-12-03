@@ -1,4 +1,4 @@
-"""Estados, valores por defecto y límites de incidentes y órdenes de trabajo."""
+"""Statuses, default values and limits of incidents and work orders."""
 
 from __future__ import annotations
 
@@ -72,12 +72,12 @@ INCIDENT_FIXED_IMPACT: Final[str] = "1-Extensive/Widespread"
 INCIDENT_FIXED_URGENCY: Final[str] = "1-Critical"
 
 
-# WORKAROUND TEMPORAL: BMC deja vacía la categoría operacional (Categorization Tier 1/2) en
-# HPD:IncidentInterface_Create para algunas combinaciones válidas del catálogo Maya, sin lanzar
-# error. 'Administracion de TI'/'Seguridad' es la única combinación confirmada manualmente en BMC
-# hasta ahora (ver docs/CHANGELOG.md de bmc-mcp). Retirar este default y la verificación asociada en
-# IncidentOperations.create() en cuanto BMC/ITSM confirme qué combinaciones acepta el formulario
-# de creación.
+# TEMPORARY WORKAROUND: BMC leaves the operational category (Categorization Tier 1/2) empty in
+# HPD:IncidentInterface_Create for some valid combinations of the Maya catalog, without raising
+# an error. 'Administracion de TI'/'Seguridad' is the only combination manually confirmed in BMC
+# so far (see bmc-mcp's docs/CHANGELOG.md). Remove this default and the associated check in
+# IncidentOperations.create() as soon as BMC/ITSM confirm which combinations the creation form
+# accepts.
 DEFAULT_INCIDENT_CATEGORIZATION_FALLBACK_TIER_1: Final[str] = "Administracion de TI"
 
 

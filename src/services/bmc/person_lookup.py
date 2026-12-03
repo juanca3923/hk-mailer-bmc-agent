@@ -50,7 +50,7 @@ def _pick_entry(candidates: list[BmcEntryValues], email: str) -> BmcEntryValues:
     """
     if len(candidates) == 1:
         return candidates[0]
-    email_shaped = [c for c in candidates if '@' in c.get_str(AR_FIELD_PEOPLE_LOGIN_ID)]
+    email_shaped = [candidate for candidate in candidates if '@' in candidate.get_str(AR_FIELD_PEOPLE_LOGIN_ID)]
     if len(email_shaped) == 1:
         return email_shaped[0]
     logger.warning(

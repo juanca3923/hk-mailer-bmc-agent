@@ -14,11 +14,11 @@ def parse_uuid_param(value: str, label: str) -> UUID | str:
 
 
 class TextUtils:
-    """Utilidades de manipulación de texto reutilizables en toda la aplicación."""
+    """Reusable text manipulation utilities for the whole application."""
 
     @staticmethod
     def truncate(text: str, limit_chars: int) -> str:
-        """Trunca un texto a un máximo de caracteres añadiendo indicador de truncado."""
+        """Truncate a text to a maximum number of characters, adding a truncation marker."""
         if len(text) <= limit_chars:
             return text
         return text[:limit_chars] + f"...(truncated {len(text) - limit_chars} chars)"

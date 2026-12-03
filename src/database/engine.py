@@ -1,4 +1,4 @@
-"""Motor de la base de datos."""
+"""Database engine."""
 
 from __future__ import annotations
 
@@ -21,13 +21,13 @@ ASYNCSESSIONLOCAL = async_sessionmaker[AsyncSession](bind=engine, expire_on_comm
 
 @asynccontextmanager
 async def get_session() -> AsyncIterator[AsyncSession]:
-    """Obtiene una sesión de la base de datos."""
+    """Get a database session."""
     async with ASYNCSESSIONLOCAL() as session:
         yield session
 
 
 async def close_engine() -> None:
-    """Cierra el motor de la base de datos."""
+    """Close the database engine."""
     await engine.dispose()
 
 

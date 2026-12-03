@@ -1,4 +1,4 @@
-"""TypedDicts para el store cross-thread de AgentForge (AgentPostgresStore)."""
+"""TypedDicts for AgentForge's cross-thread store (AgentPostgresStore)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from type_defs.models.common.json_types import JsonDict
 
 
 class MemoryFactEntry(TypedDict):
-    """Hecho persistido en el store (una entrada de agent_memory_facts).
+    """Fact persisted in the store (an entry of agent_memory_facts).
 
-    Usado como valor de retorno al inspeccionar el store desde las tools o la API.
+    Used as the return value when inspecting the store from the tools or the API.
     """
 
     namespace: str
@@ -20,7 +20,7 @@ class MemoryFactEntry(TypedDict):
 
 
 class MemoryFactSearchResult(TypedDict):
-    """Resultado de búsqueda ILIKE en el store cross-thread."""
+    """Result of an ILIKE search in the cross-thread store."""
 
     namespace: str
     key: str

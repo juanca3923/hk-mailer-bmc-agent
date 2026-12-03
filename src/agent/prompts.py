@@ -1,4 +1,4 @@
-"""Carga el prompt del agente en dos capas: system (reglas de oro) y base (comportamiento)."""
+"""Load the agent prompt in two layers: system (golden rules) and base (behaviour)."""
 
 from __future__ import annotations
 
@@ -19,15 +19,15 @@ logger = get_logger()
 
 
 def load_system_prompt_for_settings(settings: "Settings") -> str:
-    """Arma el prompt del agente en dos capas, cada una con una sola fuente.
+    """Build the agent prompt in two layers, each with a single source.
 
-    1. **system** (reglas de oro, fijas): ``SYSTEM_PROMPT`` (inline) o el archivo
-       ``SYSTEM_PROMPT_PATH`` / ``system.promt.md``. Nunca viene de Langfuse.
-    2. **base** (comportamiento y guía): el prompt de Langfuse ``LANGFUSE_PROMPT_NAME`` si existe y se
-       puede cargar; si no, ``base.prompt.md`` local. Nunca se usan los dos a la vez.
+    1. **system** (golden rules, fixed): ``SYSTEM_PROMPT`` (inline) or the file
+       ``SYSTEM_PROMPT_PATH`` / ``system.promt.md``. Never from Langfuse.
+    2. **base** (behaviour and guidance): the Langfuse prompt ``LANGFUSE_PROMPT_NAME`` if it exists and
+       can be loaded; otherwise the local ``base.prompt.md``. The two are never used at the same time.
 
-    El resultado es ``system`` + ``base`` + catálogo ``<skills>``. Si falta una capa en todas sus fuentes
-    se lanza ``AgentConfigError`` con el detalle.
+    The result is ``system`` + ``base`` + the ``<skills>`` catalog. If a layer is missing from all its
+    sources, ``AgentConfigError`` is raised with the detail.
     """
     system_text = resolve_system_text(settings)
     base_text = resolve_base_text(settings)
@@ -109,9 +109,9 @@ def fetch_prompt_from_langfuse(settings: "Settings", prompt_name: str) -> str:
             return compiled
         return str(compiled)
     # pylint: disable-next=broad-exception-caught
-    except Exception as exc:  # noqa: BLE001 — Langfuse SDK: get_prompt() documenta que propaga
-        # cualquier excepción (sin tipo cerrado); la recuperación (log + "" -> fallback a
-        # archivo local) es la misma sin importar el tipo de fallo. Ver "Excepciones anchas
+    except Exception as exc:  # noqa: BLE001 — Langfuse SDK: get_prompt() documents that it propagates
+        # any exception (no closed type); the recovery (log + "" -> fallback to the
+        # local file) is the same whatever the type of failure. See "Excepciones anchas
         # justificadas" en .claude/rules/estandar-python.md.
         logger.warning(
             "No se pudo cargar el prompt desde Langfuse (name=%r): %s",

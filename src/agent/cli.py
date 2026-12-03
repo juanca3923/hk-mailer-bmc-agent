@@ -13,18 +13,19 @@ from database.engine import ensure_schema
 from exception import AgentError
 from services import get_agent_events_service
 from type_defs import StatusAgent
+from type_defs.models.agent.agent_turn import TurnRequest
 
 
 class AgentCLI:
-    """CLI para AgentForge.
+    """CLI for AgentForge.
 
-    Cada sesión CLI crea un chat nuevo en DB. El contexto de la conversación
-    se carga desde la DB en cada turno (igual que en el modo HTTP).
+    Each CLI session creates a new chat in the DB. The conversation context
+    is loaded from the DB on every turn (same as in HTTP mode).
 
-    El protocolo A2A como **servidor** (Agent Card y JSON-RPC) solo está disponible
-    al ejecutar ``agent-forge-http`` (cliente HTTP). En consola sí puedes usar
-    **cliente** A2A hacia otros agentes vía ``A2A_PEER_URLS`` y las tools internas
-    ``a2a_list_remote_agents`` / ``a2a_send_to_remote`` del mismo grafo.
+    The A2A protocol as a **server** (Agent Card and JSON-RPC) is only available
+    when running ``agent-forge-http`` (HTTP client). In the console you can use the A2A
+    **client** towards other agents through ``A2A_PEER_URLS`` and the internal tools
+    ``a2a_list_remote_agents`` / ``a2a_send_to_remote`` of the same graph.
     """
 
     # Upper bound for one REPL line before passing to the agent (CWE-20: bounded stdin).
@@ -78,7 +79,7 @@ class AgentCLI:
         self.logger = get_logger()
         self.user_logger = get_user_logger()
         self.status: StatusAgent = "DOWN"
-        # Se asigna al iniciar el REPL; None hasta entonces
+        # Assigned when the REPL starts; None until then
         self.chat_id: UUID | None = None
 
     def _log_remote_a2a_peers_if_any(self, graph: object) -> None:
@@ -110,33 +111,31 @@ class AgentCLI:
         )
 
     async def _run_turn(self, user_input: str, graph: object) -> str:
-        """Ejecuta un turno no-streaming y retorna la respuesta del agente.
+        """Run one non-streaming turn and return the agent's reply.
 
-        Delega toda la lógica de persistencia a AgentRunner.
+        All persistence logic is delegated to AgentRunner.
         """
         self.status = "DOING_TASK"
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
-            user_message=user_input,
-            graph=graph,
-            chat_id=self.chat_id,
+            TurnRequest(user_message=user_input, chat_id=self.chat_id),
+            graph,
             events_service=get_agent_events_service(),
         )
         self.chat_id = result.chat_id
         return result.reply
 
     async def _stream_turn(self, user_input: str, graph: object) -> None:
-        """Versión streaming del turno: imprime tokens a medida que llegan.
+        """Streaming version of the turn: prints tokens as they arrive.
 
-        Delega en ``AgentRunner.stream_agent_turn`` (misma lógica que HTTP SSE).
+        Delegates to ``AgentRunner.stream_agent_turn`` (same logic as HTTP SSE).
         """
         self.status = "DOING_TASK"
         runner = get_agent_runner()
         self.user_logger.info("\n[agente] Streaming de respuesta...\n")
         async for event in runner.stream_agent_turn(
-            user_message=user_input,
-            graph=graph,
-            chat_id=self.chat_id,
+            TurnRequest(user_message=user_input, chat_id=self.chat_id),
+            graph,
             events_service=get_agent_events_service(),
         ):
             if event["type"] == "chunk":
@@ -183,15 +182,15 @@ class AgentCLI:
             await ensure_schema()
             async with build_agent(self.settings) as graph:
                 await self._repl_loop(graph)
-        except FileNotFoundError as e:
-            self.logger.error("Error: no se encontró el system prompt.\n- %s\n", e)
-            self.user_logger.error("Error: no se encontró el system prompt.\n- %s\n", e)
+        except FileNotFoundError as exc:
+            self.logger.error("Error: no se encontró el system prompt.\n- %s\n", exc)
+            self.user_logger.error("Error: no se encontró el system prompt.\n- %s\n", exc)
             self.user_logger.error("Verifica que exista `system.promt.md` en la raíz de `agent_linux_server/`.")
             exit_code = 2
-        except AgentError as e:
+        except AgentError as exc:
             self.logger.exception("Error al iniciar el agente (Ollama/MCP/config).")
             self.user_logger.error("Error al iniciar el agente (Ollama/MCP/config).")
-            self.user_logger.error("- %s: %s", type(e).__name__, e)
+            self.user_logger.error("- %s: %s", type(exc).__name__, exc)
             self.user_logger.error("\nChecklist:")
             self.user_logger.error("- Ollama corriendo y accesible (ver `OLLAMA_BASE_URL`).")
             self.user_logger.error("- MCP accesible (ver `MCP_URLS`, debe terminar en `/mcp`).")

@@ -22,7 +22,7 @@ _http_settings = Settings.load()
 
 @asynccontextmanager
 async def lifespan(fast_app: FastAPI) -> AsyncIterator[None]:
-    """Ciclo de vida: arranca el agente al subir y lo cierra al bajar."""
+    """Lifecycle: start the agent on startup and close it on shutdown."""
     fast_app.state.chat_tasks = set()  # set[asyncio.Task[object]]
     async with AsyncExitStack() as stack:
         await ensure_schema()
@@ -55,7 +55,7 @@ app.include_router(people_router)
 
 
 def run() -> None:
-    """Punto de entrada para ejecutar el servidor con uvicorn."""
+    """Entry point to run the server with uvicorn."""
     settings = Settings.load()
     uvicorn.run(
         "http_api.app:app",

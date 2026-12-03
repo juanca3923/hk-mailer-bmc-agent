@@ -54,7 +54,7 @@ def discover_skill_entries(root: Path | None = None) -> list[SkillCatalogEntry]:
             continue
         by_stem[stem] = entry_from_file(stem, skill_md)
 
-    return [by_stem[k] for k in sorted(by_stem)]
+    return [by_stem[stem] for stem in sorted(by_stem)]
 
 
 def format_skills_xml_block(entries: list[SkillCatalogEntry]) -> str:
@@ -67,12 +67,12 @@ def format_skills_xml_block(entries: list[SkillCatalogEntry]) -> str:
 
 
 def build_skills_catalog_xml(root: Path | None = None) -> str:
-    """Construye el bloque XML del catálogo para inyectar al final del system prompt."""
+    """Build the catalog's XML block to inject at the end of the system prompt."""
     return format_skills_xml_block(discover_skill_entries(root))
 
 
 def validate_skill_stem(raw: str) -> str | None:
-    """Normaliza y valida el nombre lógico de la skill; None si es inválido."""
+    """Normalize and validate the skill's logical name; None if it is invalid."""
     name = raw.strip()
     if not name or "/" in name or "\\" in name or ".." in name:
         return None
@@ -142,7 +142,7 @@ def read_skill_guide_json_str(
 
 
 def resolve_skill_guide_path(stem: str, root: Path) -> Path | None:
-    """Resuelve la ruta de una guía validada; None si no existe ninguna variante permitida."""
+    """Resolve the path of a validated guide; None if no allowed variant exists."""
     root_resolved = root.resolve()
     candidates = (
         (root_resolved / f"{stem}.md").resolve(),

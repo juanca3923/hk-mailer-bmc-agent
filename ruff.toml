@@ -29,12 +29,12 @@ ignore-names = ["ex", "Run", "_"]
 
 [lint.pylint]
 # Umbrales alineados con el `.pylintrc` de referencia.
-max-args = 9
+max-args = 5
 max-branches = 12
 max-bool-expr = 5
 max-locals = 15
 max-nested-blocks = 5
 max-public-methods = 20
-max-returns = 6
+max-returns = 3
 max-statements = 50
 

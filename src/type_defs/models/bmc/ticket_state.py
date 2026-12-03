@@ -1,4 +1,4 @@
-"""Campos de un ticket leídos de una búsqueda para las guardas de escritura."""
+"""Fields of a ticket read from a search for the write guards."""
 
 from __future__ import annotations
 

@@ -19,25 +19,6 @@ OptionalWorkOrderStatusField = Annotated[str | None, BeforeValidator(validate_op
 OptionalIncidentStatusField = Annotated[str | None, BeforeValidator(validate_optional_incident_status)]
 
 
-class BmcValuesBody(BaseModel):
-    """Wrapper for POST/PUT bodies: ``{"values": {...}}``."""
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    values: BaseModel
-
-    def to_api_dict(self) -> dict[str, object]:
-        """Serialize to the BMC API JSON body shape.
-
-        Returns
-        -------
-        dict[str, object]
-            Body of the form ``{"values": {...}}`` with AR field aliases.
-        """
-        dumped = self.values.model_dump(by_alias=True, exclude_none=True)
-        return {"values": dumped}
-
-
 class CreateWorkOrderValues(BaseModel):
     """Required fields for ``WOI:WorkOrderInterface_Create`` (see ``docs/BMC_API.md``)."""
 

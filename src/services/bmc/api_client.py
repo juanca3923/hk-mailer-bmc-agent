@@ -94,7 +94,6 @@ class BmcClient:
         *,
         params: dict[str, str] | None = None,
         json_body: dict[str, JsonValue] | None = None,
-        data: dict[str, str] | None = None,
         files: HttpxMultipartParts | None = None,
     ) -> httpx.Response:
         """Execute an authenticated HTTP request with one 401 retry.
@@ -109,8 +108,6 @@ class BmcClient:
             Query string parameters, by default ``None``.
         json_body : dict[str, JsonValue] | None, optional
             JSON request body, by default ``None``.
-        data : dict[str, str] | None, optional
-            Form fields for multipart requests, by default ``None``.
         files : HttpxMultipartParts | None, optional
             Multipart parts for httpx (transport), by default ``None``.
 
@@ -139,7 +136,6 @@ class BmcClient:
                 path,
                 params=params,
                 json=json_body,
-                data=data,
                 files=files,
                 headers=headers,
             )

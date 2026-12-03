@@ -1,12 +1,12 @@
-"""Protocolo A2A (JSON-RPC) embebido en la misma app FastAPI que POST /chat.
+"""A2A protocol (JSON-RPC) embedded in the same FastAPI app as POST /chat.
 
-Reutiliza ``app.state.graph`` y ``AgentRunner.run_agent_turn`` para un solo proceso,
-misma instancia de grafo y mismas tablas de chat/runs que la API REST.
+Reuses ``app.state.graph`` and ``AgentRunner.run_agent_turn`` for a single process,
+the same graph instance and the same chat/runs tables as the REST API.
 
-Soporta ``message/send`` y ``GET /.well-known/agent-card.json``. Otros métodos JSON-RPC
-devuelven error estándar sin implementar streaming ni ``tasks/get``.
+Supports ``message/send`` and ``GET /.well-known/agent-card.json``. Other JSON-RPC methods
+return the standard not-implemented error, without streaming or ``tasks/get``.
 
-Parseo y validación JSON-RPC: :mod:`http_api.a2a_jsonrpc`.
+JSON-RPC parsing and validation: :mod:`http_api.a2a_jsonrpc`.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from http_api.agent_turn_guard import a2a_reserve_turn_or_busy, restore_agent_up
 from http_api.state import agent_state
 from services.persistence.agent_events_service import get_agent_events_service
 from type_defs.models.a2a.inbound import A2AInboundMessageSendRequest, A2AInboundRpcFailure
+from type_defs.models.agent.agent_turn import TurnRequest
 
 logger = get_logger()
 
@@ -50,7 +51,7 @@ def a2a_message_send_ready(
     parsed: A2AInboundMessageSendRequest | A2AInboundRpcFailure,
     graph: object,
 ) -> A2AInboundMessageSendRequest | A2AInboundRpcFailure:
-    """Validaciones previas al turno; devuelve la petición lista o el fallo JSON-RPC."""
+    """Checks before the turn; returns the ready request or the JSON-RPC failure."""
     if isinstance(parsed, A2AInboundRpcFailure):
         return parsed
     failure = a2a_preflight_failure(proc, parsed, graph)
@@ -95,12 +96,9 @@ async def a2a_jsonrpc(
         logger.info("a2a message/send: recibido texto_len=%d chat_id=%s", len(req.user_text), req.chat_id)
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
-            user_message=req.user_text,
-            graph=graph,
-            chat_id=req.chat_id,
+            TurnRequest(user_message=req.user_text, chat_id=req.chat_id, origin="a2a", caller=req.caller),
+            graph,
             events_service=get_agent_events_service(),
-            origin="a2a",
-            caller=req.caller,
         )
     finally:
         restore_agent_up_after_turn()

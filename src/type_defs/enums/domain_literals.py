@@ -1,16 +1,16 @@
-"""Literales compartidos para estados de runs, mensajes y roles (sin duplicar uniones)."""
+"""Shared literals for run statuses, messages and roles (without duplicating unions)."""
 
 from __future__ import annotations
 
 from typing import Final, Literal
 
-# AgentRun.status en BD y dominio
+# AgentRun.status in the DB and the domain
 RunStatus = Literal["running", "success", "cancelled", "error"]
 
-# Resultado de un turno (AgentTurnResult, ChatResponse.status)
+# Result of a turn (AgentTurnResult, ChatResponse.status)
 TurnStatus = Literal["success", "cancelled", "error"]
 
-# ChatStreamDoneEvent.status (subconjunto de TurnStatus sin "error")
+# ChatStreamDoneEvent.status (subset of TurnStatus without "error")
 StreamDoneStatus = Literal["success", "cancelled"]
 
 # ChatMessage.message_type
@@ -19,8 +19,8 @@ MessageType = Literal["normal", "error", "cancelled"]
 # ChatMessage.role
 ChatRole = Literal["user", "assistant"]
 
-# Constantes en tiempo de ejecución (mismos valores que los Literals anteriores).
-# ``Final`` conserva el literal exacto (p. ej. ``Literal['success']``), compatible con ``TurnStatus``.
+# Runtime constants (same values as the Literals above).
+# ``Final`` keeps the exact literal (e.g. ``Literal['success']``), compatible with ``TurnStatus``.
 RUN_STATUS_RUNNING: Final = "running"
 RUN_STATUS_SUCCESS: Final = "success"
 RUN_STATUS_CANCELLED: Final = "cancelled"

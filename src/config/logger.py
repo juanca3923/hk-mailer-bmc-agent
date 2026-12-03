@@ -1,7 +1,7 @@
-"""Loggers para AgentForge.
+"""Loggers for AgentForge.
 
-`core_logger`: logs de aplicación (DEBUG..ERROR); propaga al logger raíz, que escribe a archivo y consola.
-`user_logger`: mensajes pensados para el usuario, hacia consola (formato mínimo).
+`core_logger`: application logs (DEBUG..ERROR); propagates to the root logger, which writes to file and console.
+`user_logger`: messages meant for the user, to the console (minimal format).
 """
 
 from __future__ import annotations
@@ -67,5 +67,5 @@ def get_logger() -> logging.Logger:
 
 
 def get_user_logger() -> logging.Logger:
-    """Obtiene el logger para mensajes visibles al usuario (consola)."""
+    """Get the logger for user-visible messages (console)."""
     return user_logger

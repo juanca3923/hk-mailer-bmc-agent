@@ -16,6 +16,7 @@ from http_api.agent_turn_guard import (
 from http_api.state import agent_state
 from services.persistence.agent_events_service import get_agent_events_service
 from type_defs import ChatRequest, ChatResponse, chat_stream_event_to_json_line
+from type_defs.models.agent.agent_turn import TurnRequest
 
 logger = get_logger()
 
@@ -45,7 +46,7 @@ class ChatHandler:
 
     @staticmethod
     def check_shutdown_or_raise() -> None:
-        """Lanza HTTPException 503 si el agente está en proceso de parada."""
+        """Raise HTTPException 503 if the agent is shutting down."""
         if agent_state.shutdown_requested:
             raise HTTPException(status_code=503, detail="Servicio en proceso de parada")
 
@@ -54,13 +55,12 @@ class ChatHandler:
         body: ChatRequest,
         graph: object,
     ) -> ChatResponse:
-        """Ejecuta el turno de chat dentro de la task cancelable."""
+        """Run the chat turn inside the cancellable task."""
         logger.info("chat: iniciando turno mensaje_len=%d", len(body.message))
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
-            user_message=body.message,
-            graph=graph,
-            chat_id=body.chat_id,
+            TurnRequest(user_message=body.message, chat_id=body.chat_id),
+            graph,
             events_service=get_agent_events_service(),
         )
         logger.info(
@@ -81,14 +81,13 @@ class ChatHandler:
         body: ChatRequest,
         graph: object,
     ) -> AsyncIterator[bytes]:
-        """Itera eventos del turno en streaming y los emite como líneas SSE (UTF-8)."""
+        """Iterate the turn's streaming events and emit them as SSE lines (UTF-8)."""
         runner = get_agent_runner()
         events_svc = get_agent_events_service()
         try:
             async for event in runner.stream_agent_turn(
-                user_message=body.message,
-                graph=graph,
-                chat_id=body.chat_id,
+                TurnRequest(user_message=body.message, chat_id=body.chat_id),
+                graph,
                 events_service=events_svc,
             ):
                 line = "data: " + chat_stream_event_to_json_line(event) + "\n\n"

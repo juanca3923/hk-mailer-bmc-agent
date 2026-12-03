@@ -1,4 +1,4 @@
-"""TypedDicts, dataclasses y alias de tipo de AgentForge, agrupados por dominio."""
+"""TypedDicts, dataclasses and type aliases of AgentForge, grouped by domain."""
 
 from __future__ import annotations
 

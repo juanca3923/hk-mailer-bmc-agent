@@ -1,4 +1,4 @@
-"""Schemas Pydantic para el estado del agente."""
+"""Pydantic schemas for the agent status."""
 
 from __future__ import annotations
 

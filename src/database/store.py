@@ -1,4 +1,4 @@
-"""Store persistente en Postgres para memoria cross-thread de LangGraph."""
+"""Persistent Postgres store for LangGraph cross-thread memory."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ logger = get_logger()
 
 
 def _ns_to_str(namespace: tuple[str, ...]) -> str:
-    """Serializa un namespace tuple a string para almacenar en BD."""
+    """Serialize a namespace tuple to a string to store it in the DB."""
     return NS_SEP.join(namespace)
 
 
@@ -38,15 +38,15 @@ def _str_to_ns(value: str) -> tuple[str, ...]:
 
 
 class AgentPostgresStore(BaseStore):
-    """Store persistente en Postgres para memoria cross-thread de LangGraph.
+    """Persistent Postgres store for LangGraph cross-thread memory.
 
-    Implementa la API BaseStore de LangGraph usando la tabla `agent_memory_facts`
-    gestionada por SQLAlchemy. Las operaciones async (abatch) son las reales;
-    las síncronas (batch) delegan en un event loop auxiliar y solo deben usarse
-    fuera de contextos async (p. ej. scripts de diagnóstico).
+    Implements LangGraph's BaseStore API using the `agent_memory_facts` table
+    managed by SQLAlchemy. The async operations (abatch) are the real ones;
+    the synchronous ones (batch) delegate to an auxiliary event loop and must only be
+    used outside async contexts (e.g. diagnostic scripts).
 
-    Operaciones soportadas: GetOp, PutOp (incluye delete con value=None),
-    SearchOp (búsqueda ILIKE en value::text), ListNamespacesOp.
+    Supported operations: GetOp, PutOp (includes delete with value=None),
+    SearchOp (ILIKE search on value::text), ListNamespacesOp.
     """
 
     # ------------------------------------------------------------------
@@ -62,7 +62,7 @@ class AgentPostgresStore(BaseStore):
         return loop.run_until_complete(self.abatch(ops))  # type: ignore[arg-type]
 
     async def abatch(self, ops: list[object]) -> list[Result]:  # type: ignore[override]
-        """Ejecuta las operaciones en batch de forma asíncrona."""
+        """Run the operations in a batch asynchronously."""
         results: list[Result] = []
         for op in ops:
             if isinstance(op, GetOp):
@@ -79,7 +79,7 @@ class AgentPostgresStore(BaseStore):
         return results
 
     # ------------------------------------------------------------------
-    # Implementaciones internas de cada operación
+    # Internal implementations of each operation
     # ------------------------------------------------------------------
 
     async def _aget(self, op: GetOp) -> Item | None:
@@ -165,7 +165,7 @@ class AgentPostgresStore(BaseStore):
         )
 
     async def _asearch(self, op: SearchOp) -> list[SearchItem]:
-        """Búsqueda ILIKE en value::text dentro de un prefijo de namespace."""
+        """ILIKE search on value::text within a namespace prefix."""
         ns_prefix = _ns_to_str(op.namespace_prefix)
         async with get_session() as session:
             stmt = select(AgentMemoryFact).where(AgentMemoryFact.namespace.like(f"{ns_prefix}%"))
@@ -194,7 +194,7 @@ class AgentPostgresStore(BaseStore):
         ]
 
     async def _alist_namespaces(self, op: ListNamespacesOp) -> list[tuple[str, ...]]:
-        """Lista los namespaces almacenados que coinciden con las condiciones."""
+        """List the stored namespaces that match the conditions."""
         async with get_session() as session:
             rows = list((await session.execute(select(AgentMemoryFact.namespace).distinct())).scalars().all())
 
@@ -205,7 +205,7 @@ class AgentPostgresStore(BaseStore):
 
         if op.max_depth is not None:
             namespaces = [ns[: op.max_depth] for ns in namespaces]
-            # Eliminar duplicados que resulten del truncado
+            # Remove duplicates resulting from the truncation
             seen: set[tuple[str, ...]] = set()
             unique: list[tuple[str, ...]] = []
             for ns in namespaces:

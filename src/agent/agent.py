@@ -75,7 +75,7 @@ async def build_agent(settings: Settings) -> AsyncIterator[object]:
         internal_tools = MemoryTools.get_tools() + SkillTools.get_tools() + DatetimeTools.get_tools() + bmc_tools
         logger.info("tools internas cargadas: %d (bmc: %d)", len(internal_tools), len(bmc_tools))
 
-        # W0135 false positive: @asynccontextmanager + async-with anidados; el cierre se hace al salir del generador.
+        # W0135 false positive: @asynccontextmanager + nested async-with; the close happens when the generator exits.
         # pylint: disable=contextmanager-generator-missing-cleanup
         async with CheckpointerManager.build(settings) as checkpointer:
             store = AgentPostgresStore()

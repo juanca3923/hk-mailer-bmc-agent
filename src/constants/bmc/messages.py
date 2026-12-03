@@ -1,4 +1,4 @@
-"""Mensajes de error para el usuario de las herramientas de BMC."""
+"""User-facing error messages of the BMC tools."""
 
 from __future__ import annotations
 

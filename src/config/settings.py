@@ -16,12 +16,12 @@ logger = logging.getLogger(__name__)
 
 
 def system_prompt_path() -> Path:
-    """Ruta por defecto al prompt principal en la raíz del repo (`system.promt.md`)."""
+    """Default path to the main prompt at the repo root (`system.promt.md`)."""
     return Settings.repo_root() / "system.promt.md"
 
 
 def skills_dir() -> Path:
-    """Directorio fijo de guías/skills Markdown en la raíz del repo (`skills/`)."""
+    """Fixed directory of Markdown guides/skills at the repo root (`skills/`)."""
     return Settings.repo_root() / "skills"
 
 
@@ -36,8 +36,8 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "openai", "anthropic", "huggingface"] = Field(
         alias="LLM_PROVIDER",
     )
-    # Temperatura de muestreo compartida por los 4 proveedores. Antes era 0.6 fijo en
-    # `build_llm`; se expone como opcional con ese mismo valor por defecto.
+    # Sampling temperature shared by the 4 providers. It used to be a fixed 0.6 in
+    # `build_llm`; it is exposed as optional with that same default value.
     llm_temperature: float = Field(default=0.6, alias="LLM_TEMPERATURE")
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
     openai_model: str = Field(default="", alias="OPENAI_MODEL")
@@ -46,21 +46,21 @@ class Settings(BaseSettings):
     anthropic_model: str = Field(default="", alias="ANTHROPIC_MODEL")
     huggingface_api_key: str = Field(default="", alias="HUGGINGFACE_API_KEY")
     huggingface_model: str = Field(default="", alias="HUGGINGFACE_MODEL")
-    # Proveedor de inferencia detrás del router de HF Inference Providers (p.ej. "together",
-    # "novita", "cerebras"). Vacío -> "auto" (HF elige el primero disponible para el modelo).
+    # Inference provider behind the HF Inference Providers router (e.g. "together",
+    # "novita", "cerebras"). Empty -> "auto" (HF picks the first one available for the model).
     huggingface_provider: str = Field(default="", alias="HUGGINGFACE_PROVIDER")
-    # Nombre de la organización de HF a la que facturar el consumo de inferencia
-    # (equivalente a InferenceClient(bill_to=...)). Vacío -> se factura a la cuenta del token.
+    # Name of the HF organization to bill inference usage to
+    # (equivalent to InferenceClient(bill_to=...)). Empty -> billed to the token's account.
     huggingface_bill_to: str = Field(default="", alias="HUGGINGFACE_BILL_TO")
-    # Límite de tokens de salida para el endpoint HF. Antes era 2048 fijo en
-    # `get_huggingface_llm`; se expone como opcional con ese mismo valor por defecto.
+    # Output token limit for the HF endpoint. It used to be a fixed 2048 in
+    # `get_huggingface_llm`; it is exposed as optional with that same default value.
     huggingface_max_new_tokens: int = Field(default=2048, alias="HUGGINGFACE_MAX_NEW_TOKENS")
-    # SOLO para redes corporativas con inspección TLS cuyo CA raíz usa una clave RSA débil
-    # (<2048 bits) o firma SHA-1: relaja el nivel de seguridad de OpenSSL (SECLEVEL=1) para
-    # el cliente HTTP de huggingface_hub. La verificación del certificado sigue activa (no
-    # equivale a verify=False); solo se acepta un algoritmo/tamaño de clave ya obsoleto.
-    # Requiere además `SSL_CERT_FILE` apuntando a un bundle que incluya ese CA corporativo.
-    # NUNCA activar en producción: el arreglo correcto es que el CA se reemita con clave >= 2048.
+    # ONLY for corporate networks with TLS inspection whose root CA uses a weak RSA key
+    # (<2048 bits) or a SHA-1 signature: relaxes OpenSSL's security level (SECLEVEL=1) for
+    # the huggingface_hub HTTP client. Certificate verification stays on (it is not
+    # the same as verify=False); only an already obsolete algorithm/key size is accepted.
+    # It also requires `SSL_CERT_FILE` pointing to a bundle that includes that corporate CA.
+    # NEVER enable in production: the right fix is to reissue the CA with a key >= 2048.
     huggingface_allow_legacy_tls: bool = Field(default=False, alias="HUGGINGFACE_ALLOW_LEGACY_TLS")
 
     langfuse_public_key: str = Field(default="", alias="LANGFUSE_PUBLIC_KEY")
@@ -84,42 +84,42 @@ class Settings(BaseSettings):
     http_host: str = Field(default="0.0.0.0", alias="HTTP_HOST")
     http_port: int = Field(alias="HTTP_PORT")
 
-    # CORS: lista separada por comas o "*" para permitir cualquier origen.
-    # Si ``cors_allow_credentials`` es True, no uses "*" (los navegadores lo rechazan).
+    # CORS: comma-separated list or "*" to allow any origin.
+    # If ``cors_allow_credentials`` is True, do not use "*" (browsers reject it).
     cors_origins: str = Field(default="*", alias="CORS_ORIGINS")
     cors_allow_credentials: bool = Field(default=False, alias="CORS_ALLOW_CREDENTIALS")
 
-    # Si es True (por defecto): se permiten turnos concurrentes en POST /chat,
-    # POST /chat/stream y A2A (cada chat ya está aislado por su propio UUID/thread_id en
-    # el checkpointer, así que correrlos en paralelo no mezcla estado entre chats). Si es
-    # False: un run por turno — un turno nuevo se rechaza con 409 mientras haya uno en
-    # curso.
+    # If True (default): concurrent turns are allowed in POST /chat,
+    # POST /chat/stream and A2A (each chat is already isolated by its own UUID/thread_id in
+    # the checkpointer, so running them in parallel does not mix state between chats). If
+    # False: one run per turn — a new turn is rejected with 409 while one is in
+    # progress.
     http_allow_concurrent_turns: bool = Field(default=True, alias="HTTP_ALLOW_CONCURRENT_TURNS")
 
-    # Identificador de instancia (BD, logs, A2A por defecto). Patrón: ^[a-z][a-z0-9_]*$
+    # Instance identifier (DB, logs, default A2A). Pattern: ^[a-z][a-z0-9_]*$
     agent_slug: str = Field(default="agent_forge", alias="AGENT_SLUG")
-    # Nombre visible (Agent Card). Vacío → título a partir del slug.
+    # Display name (Agent Card). Empty → title derived from the slug.
     agent_display_name: str = Field(default="Agente BMC Helix", alias="AGENT_DISPLAY_NAME")
-    # Descripción corta de la Agent Card A2A (cada instancia / despliegue).
+    # Short description of the A2A Agent Card (per instance / deployment).
     agent_card_description: str = Field(default="", alias="AGENT_CARD_DESCRIPTION")
 
-    # Texto completo del system prompt. Si no está vacío, tiene prioridad sobre archivo.
+    # Full text of the system prompt. If not empty, it takes priority over the file.
     system_prompt_env: str = Field(default="", alias="SYSTEM_PROMPT")
-    # Ruta al archivo de prompt principal (absoluta o relativa a la raíz del repo).
+    # Path to the main prompt file (absolute or relative to the repo root).
     system_prompt_path_env: str = Field(default="", alias="SYSTEM_PROMPT_PATH")
 
-    # Vacío → se usa ``agent_slug`` como ``assistant_id`` A2A local.
+    # Empty → ``agent_slug`` is used as the local A2A ``assistant_id``.
     a2a_assistant_id: str = Field(default="", alias="A2A_ASSISTANT_ID")
     a2a_protocol_version: str = Field(default="0.2.6", alias="A2A_PROTOCOL_VERSION")
-    # Peers A2A (outbound): comas. Cada entrada DEBE ser ``url_base|assistant_id`` del peer remoto.
+    # A2A peers (outbound): comma-separated. Each entry MUST be the remote peer's ``base_url|assistant_id``.
     a2a_peer_urls: str = Field(default="", alias="A2A_PEER_URLS")
 
-    # Postgres (auditoría/logs de ejecuciones del agente)
+    # Postgres (audit/logs of the agent's runs)
     database_url: str = Field(alias="DATABASE_URL")
     db_echo: bool = Field(default=False, alias="DB_ECHO")
 
-    # Zona horaria IANA usada por la tool `get_current_date` (nombre de ``zoneinfo``,
-    # ej. "America/Bogota"). Por defecto Colombia; independiente del TZ del SO del contenedor.
+    # IANA time zone used by the `get_current_date` tool (``zoneinfo`` name,
+    # e.g. "America/Bogota"). Colombia by default; independent of the container OS's TZ.
     agent_timezone: str = Field(default="America/Bogota", alias="AGENT_TIMEZONE")
 
     @field_validator("llm_provider", mode="before")
@@ -150,13 +150,13 @@ class Settings(BaseSettings):
         return self
 
     def _required_fields_for_provider(self) -> list[tuple[str, str]]:
-        """Campos obligatorios (valor, nombre de variable de entorno) para ``llm_provider``.
+        """Required fields (value, environment variable name) for ``llm_provider``.
 
         Returns
         -------
         list[tuple[str, str]]
-            Pares ``(valor, ENV_VAR)`` en el orden en que deben validarse; vacío si el
-            proveedor activo no tiene campos adicionales que validar aquí.
+            ``(value, ENV_VAR)`` pairs in the order they must be validated; empty if the
+            active provider has no additional fields to validate here.
         """
         by_provider: dict[str, list[tuple[str, str]]] = {
             "ollama": [(self.ollama_model, "OLLAMA_MODEL")],
@@ -195,7 +195,7 @@ class Settings(BaseSettings):
 
     @property
     def effective_agent_display_name(self) -> str:
-        """Nombre para Agent Card; por defecto un título legible derivado del slug."""
+        """Agent Card name; by default a readable title derived from the slug."""
         name = (self.agent_display_name or "").strip()
         if name:
             return name
@@ -203,7 +203,7 @@ class Settings(BaseSettings):
 
     @property
     def effective_agent_card_description(self) -> str:
-        """Texto ``description`` de la Agent Card; por defecto mensaje genérico + slug."""
+        """Agent Card ``description`` text; by default a generic message plus the slug."""
         text = (self.agent_card_description or "").strip()
         if text:
             return text
@@ -219,7 +219,7 @@ class Settings(BaseSettings):
 
     @property
     def langfuse_tracing_ready(self) -> bool:
-        """True si hay credenciales suficientes para el callback de trazas en Langfuse."""
+        """True if there are enough credentials for the Langfuse tracing callback."""
         return bool(
             (self.langfuse_public_key or "").strip()
             and (self.langfuse_secret_key or "").strip()
@@ -228,15 +228,15 @@ class Settings(BaseSettings):
 
     @property
     def asyncpg_url(self) -> str:
-        """URL de conexión en formato nativo de asyncpg (sin prefijo +asyncpg de SQLAlchemy).
+        """Connection URL in asyncpg's native format (without SQLAlchemy's +asyncpg prefix).
 
-        asyncpg.create_pool() espera 'postgresql://...' en lugar de 'postgresql+asyncpg://...'.
+        asyncpg.create_pool() expects 'postgresql://...' instead of 'postgresql+asyncpg://...'.
         """
         return str(self.database_url).replace("postgresql+asyncpg://", "postgresql://", 1)
 
     @staticmethod
     def get_value_or_empty(value: str | None) -> str:
-        """Obtiene el valor de una cadena y lo convierte a cadena vacía si es None."""
+        """Get the value of a string and turn it into an empty string if it is None."""
         return (value or "").strip()
 
     def _validate_langfuse_prompt_required_keys(self) -> None:
@@ -270,7 +270,7 @@ class Settings(BaseSettings):
         raw = (self.cors_origins or "").strip()
         if not raw or raw == "*":
             return ["*"]
-        parts = [p.strip() for p in raw.split(",") if p.strip()]
+        parts = [part.strip() for part in raw.split(",") if part.strip()]
         return parts if parts else ["*"]
 
     def normalized_mcp_urls(self) -> list[str]:
@@ -279,11 +279,11 @@ class Settings(BaseSettings):
         return list(dict.fromkeys(urls))
 
     def normalized_a2a_peer_configs(self) -> list[tuple[str, str]]:
-        """Pares (base_url, assistant_id) para cada peer A2A remoto.
+        """(base_url, assistant_id) pairs for every remote A2A peer.
 
-        Cada segmento (coma-separado) en ``a2a_peer_urls`` debe ser exactamente
-        ``url_base|assistant_id`` con ambas partes no vacías tras ``strip``.
-        Cualquier otro formato se omite (no queda disponible para consumo) y se registra WARNING.
+        Each (comma-separated) segment in ``a2a_peer_urls`` must be exactly
+        ``base_url|assistant_id`` with both parts non-empty after ``strip``.
+        Any other format is skipped (not made available for use) and a WARNING is logged.
         """
         seen: dict[tuple[str, str], None] = {}
         out: list[tuple[str, str]] = []

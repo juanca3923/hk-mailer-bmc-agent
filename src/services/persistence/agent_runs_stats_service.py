@@ -20,7 +20,7 @@ class AgentRunsStatsService:
     async def get_token_and_time_stats(
         self,
     ) -> dict[str, object]:
-        """Totales de runs/tokens, runs con máximo de tokens y tiempo medio por solicitud."""
+        """Totals of runs/tokens, runs with the most tokens and average time per request."""
         async with get_session() as session:
             agg = await session.execute(
                 select(
@@ -85,5 +85,5 @@ class AgentRunsStatsService:
 
 @lru_cache(maxsize=1)
 def get_agent_runs_stats_service() -> AgentRunsStatsService:
-    """Singleton del servicio de estadísticas de runs."""
+    """Singleton of the runs statistics service."""
     return AgentRunsStatsService()

@@ -1,4 +1,4 @@
-"""Resultado acumulado de subir los archivos de una carpeta compartida."""
+"""Accumulated result of uploading the files of a shared folder."""
 
 from __future__ import annotations
 

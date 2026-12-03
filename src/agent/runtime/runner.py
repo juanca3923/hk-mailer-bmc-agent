@@ -1,18 +1,18 @@
-"""AgentRunner: orquesta un turno completo de conversación.
+"""AgentRunner: orchestrates a complete conversation turn.
 
-Toda la lógica de persistencia, invocación del grafo y ciclo de vida de un turno
-vive aquí, de modo que CLI y HTTP usen exactamente el mismo flujo.
+All the persistence logic, graph invocation and turn lifecycle live here, so the CLI
+and HTTP use exactly the same flow.
 
-Con el checkpointer de LangGraph activo, el historial de conversación lo gestiona
-el grafo; el runner solo necesita guardar los mensajes en BD (trazabilidad) y
-pasar el mensaje nuevo al grafo con el thread_id del chat.
+With the LangGraph checkpointer active, the graph manages the conversation history;
+the runner only needs to save the messages in the DB (traceability) and pass the new
+message to the graph with the chat's thread_id.
 """
 
 from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from functools import lru_cache
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -40,7 +40,7 @@ from type_defs.enums.domain_literals import (
     ROLE_ASSISTANT,
     ROLE_USER,
 )
-from type_defs.models.agent.agent_turn import AgentTurnResult, ErrorKind, TurnContext
+from type_defs.models.agent.agent_turn import AgentTurnResult, ErrorKind, TurnContext, TurnRequest
 from type_defs.models.agent.chat_stream import (
     ChatStreamChunkEvent,
     ChatStreamDoneEvent,
@@ -67,23 +67,23 @@ class MessageConverter:
 
 
 class AgentRunner:
-    """Orquesta un turno completo de conversación entre usuario y agente.
+    """Orchestrates a complete conversation turn between user and agent.
 
-    Responsabilidades:
-      - Crear/recuperar el chat en BD.
-      - Persistir el mensaje del usuario y la respuesta del agente.
-      - Crear y cerrar el AgentRun para trazabilidad y métricas.
-      - Invocar el grafo LangGraph con thread_id y callbacks.
+    Responsibilities:
+      - Create/retrieve the chat in the DB.
+      - Persist the user message and the agent reply.
+      - Create and close the AgentRun for traceability and metrics.
+      - Invoke the LangGraph graph with thread_id and callbacks.
 
-    El historial de conversación lo gestiona el checkpointer de LangGraph;
-    aquí solo se persiste para trazabilidad y entrenamiento futuro.
+    The conversation history is managed by the LangGraph checkpointer;
+    here it is only persisted for traceability and future training.
     """
 
     MSG_CANCELLED = "Cancelado por el usuario."
     MSG_ERROR_PREFIX = "Error del sistema: "
 
     # ------------------------------------------------------------------
-    # API pública: preparación y finalización de turnos
+    # Public API: turn preparation and completion
     # ------------------------------------------------------------------
     @staticmethod
     async def prepare_turn(
@@ -91,14 +91,14 @@ class AgentRunner:
         user_message: str,
         chat_id: UUID | None,
     ) -> TurnContext:
-        """Prepara el contexto de un turno: crea chat, persiste mensaje y crea run.
+        """Prepare the context of a turn: create chat, persist message and create run.
 
-        Pasos:
-          1. Obtiene o crea el chat en BD.
-          2. Persiste el mensaje del usuario (trazabilidad).
-          3. Crea el AgentRun en BD.
+        Steps:
+          1. Get or create the chat in the DB.
+          2. Persist the user message (traceability).
+          3. Create the AgentRun in the DB.
 
-        El historial de conversación viene del checkpointer, no de aquí.
+        The conversation history comes from the checkpointer, not from here.
         """
         chat_svc = get_chat_service()
         runs_svc = get_agent_runs_service()
@@ -212,35 +212,44 @@ class AgentRunner:
             error_kind=error_kind,
         )
 
+    async def finish_turn_unexpected(
+        self, *, ctx: TurnContext, exc: BaseException, settings: Settings
+    ) -> AgentTurnResult:
+        """Clasifica un fallo inesperado (proveedor LLM o funcional), lo registra y lo persiste como error del turno."""
+        error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
+        if error_kind == "llm_provider":
+            self.log_llm_provider_error(ctx, exc, settings)
+        else:
+            logger.exception("run error inesperado: id=%s", ctx.run_id)
+        return await self.finish_turn_error(ctx=ctx, error_detail=repr(exc), error_kind=error_kind)
+
     async def run_agent_turn(
         self,
-        *,
-        user_message: str,
+        request: TurnRequest,
         graph: object,
-        chat_id: UUID | None = None,
+        *,
         callbacks: list[AsyncCallbackHandler] | None = None,
         events_service: AgentEventsService | None = None,
-        origin: str = "chat",
-        caller: Mapping[str, str] | None = None,
     ) -> AgentTurnResult:
-        """Ejecuta un turno completo de conversación con el agente (modo no-streaming).
+        """Run one complete conversation turn with the agent (non-streaming mode).
 
-        Flujo:
-          1. Prepara el contexto (prepare_turn).
-          2. Invoca el grafo con thread_id y callbacks.
-          3. Persiste el resultado y retorna AgentTurnResult.
+        Flow:
+          1. Prepare the context (prepare_turn).
+          2. Invoke the graph with thread_id and callbacks.
+          3. Persist the result and return AgentTurnResult.
 
-        Args:
-            user_message: Texto enviado por el usuario.
-            graph: Grafo compilado de LangGraph (resultado de build_agent).
-            chat_id: ID del chat existente, o None para crear uno nuevo.
-            callbacks: Callbacks de LangChain adicionales (opcional).
-            events_service: Si se informa, registra eventos (llm_end, tokens, etc.)
-                asociados al run_id del turno.
-            origin: ``chat`` o ``a2a``; da nombre y tag al trace de Langfuse.
-            caller: Datos del agente que llamó por A2A (``caller_*``); su chat pasa a ser la sesión.
+        Parameters
+        ----------
+        request : TurnRequest
+            User message, chat, origin (``chat``/``a2a``) and data of the calling agent.
+        graph : object
+            Compiled LangGraph graph (result of build_agent).
+        callbacks : list[AsyncCallbackHandler] | None, optional
+            Additional LangChain callbacks.
+        events_service : AgentEventsService | None, optional
+            When given, records events (llm_end, tokens, etc.) tied to the turn's run_id.
         """
-        ctx = await self.prepare_turn(user_message=user_message, chat_id=chat_id)
+        ctx = await self.prepare_turn(user_message=request.user_message, chat_id=request.chat_id)
         settings = Settings.load()
         config = self.build_graph_invoke_config(ctx, events_service, callbacks, settings)
 
@@ -249,7 +258,11 @@ class AgentRunner:
 
         try:
             with trace_attributes(
-                settings=settings, chat_id=ctx.chat_id, run_id=ctx.run_id, mode=origin, caller=caller
+                settings=settings,
+                chat_id=ctx.chat_id,
+                run_id=ctx.run_id,
+                mode=request.origin,
+                caller=request.caller,
             ):
                 graph_output = await graph.ainvoke(  # type: ignore[attr-defined]
                     {"messages": ctx.messages}, config=config
@@ -264,33 +277,25 @@ class AgentRunner:
             result = await self.finish_turn_error(ctx=ctx, error_detail=str(exc))
 
         # pylint: disable-next=broad-exception-caught
-        except Exception as exc:  # noqa: BLE001 — safety-net: garantiza persistencia ante cualquier fallo inesperado
-            error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
-            if error_kind == "llm_provider":
-                self.log_llm_provider_error(ctx, exc, settings)
-            else:
-                logger.exception("run error inesperado: id=%s", ctx.run_id)
-            result = await self.finish_turn_error(ctx=ctx, error_detail=repr(exc), error_kind=error_kind)
+        except Exception as exc:  # noqa: BLE001 — safety net: guarantees persistence on any unexpected failure
+            result = await self.finish_turn_unexpected(ctx=ctx, exc=exc, settings=settings)
 
         return result
 
     async def stream_agent_turn(
         self,
-        *,
-        user_message: str,
+        request: TurnRequest,
         graph: object,
-        chat_id: UUID | None = None,
+        *,
         callbacks: list[AsyncCallbackHandler] | None = None,
         events_service: AgentEventsService | None = None,
-        origin: str = "chat",
-        caller: Mapping[str, str] | None = None,
     ) -> AsyncIterator[ChatStreamServerEvent]:
-        """Ejecuta un turno en modo streaming (misma persistencia que ``run_agent_turn``).
+        """Run one turn in streaming mode (same persistence as ``run_agent_turn``).
 
-        Emite eventos ``chunk`` (texto delta), luego ``done`` (éxito o cancelación) o
-        ``error`` (fallo controlado tras ``finish_turn_error``).
+        Emits ``chunk`` events (delta text), then ``done`` (success or cancellation) or
+        ``error`` (controlled failure after ``finish_turn_error``).
         """
-        ctx = await self.prepare_turn(user_message=user_message, chat_id=chat_id)
+        ctx = await self.prepare_turn(user_message=request.user_message, chat_id=request.chat_id)
         settings = Settings.load()
         config = self.build_graph_invoke_config(ctx, events_service, callbacks, settings)
 
@@ -300,7 +305,11 @@ class AgentRunner:
         streamed_parts: list[str] = []
         try:
             with trace_attributes(
-                settings=settings, chat_id=ctx.chat_id, run_id=ctx.run_id, mode=origin, caller=caller
+                settings=settings,
+                chat_id=ctx.chat_id,
+                run_id=ctx.run_id,
+                mode=request.origin,
+                caller=request.caller,
             ):
                 async for chunk_event in self.iter_agent_message_chunks(graph, ctx.messages, config):
                     streamed_parts.append(chunk_event["text"])
@@ -331,13 +340,8 @@ class AgentRunner:
             terminal = ChatStreamErrorEvent(type="error", detail=str(exc))
 
         # pylint: disable-next=broad-exception-caught
-        except Exception as exc:  # noqa: BLE001 — safety-net: garantiza persistencia ante cualquier fallo inesperado
-            error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
-            if error_kind == "llm_provider":
-                self.log_llm_provider_error(ctx, exc, settings)
-            else:
-                logger.exception("run error inesperado: id=%s", ctx.run_id)
-            await self.finish_turn_error(ctx=ctx, error_detail=repr(exc), error_kind=error_kind)
+        except Exception as exc:  # noqa: BLE001 — safety net: guarantees persistence on any unexpected failure
+            await self.finish_turn_unexpected(ctx=ctx, exc=exc, settings=settings)
             terminal = ChatStreamErrorEvent(type="error", detail=repr(exc))
 
         finally:
@@ -354,7 +358,7 @@ class AgentRunner:
         messages: list[BaseMessage],
         config: dict[str, object],
     ) -> AsyncIterator[ChatStreamChunkEvent]:
-        """Emite eventos ``chunk`` por cada fragmento de texto del modelo."""
+        """Emit ``chunk`` events for every text fragment of the model."""
         helpers = InterceptorHelpers()
         async for chunk, _meta in graph.astream(  # type: ignore[attr-defined]
             {"messages": messages},
@@ -373,7 +377,7 @@ class AgentRunner:
         callbacks: list[AsyncCallbackHandler] | None,
         settings: Settings,
     ) -> dict[str, object]:
-        """Construye el dict ``config`` para ``ainvoke`` / ``astream`` del grafo."""
+        """Build the ``config`` dict for the graph's ``ainvoke`` / ``astream``."""
         merged_callbacks: list[BaseCallbackHandler] = []
         if events_service is not None:
             merged_callbacks.extend(AgentRunCallbackHandler.build_callbacks(ctx.run_id, events_service))
@@ -393,7 +397,7 @@ class AgentRunner:
 
     @staticmethod
     def is_llm_provider_error(exc: BaseException) -> bool:
-        """True si el fallo parece provenir del cliente del proveedor LLM."""
+        """True if the failure looks like it comes from the LLM provider's client."""
         cls = type(exc)
         mod = getattr(cls, "__module__", "") or ""
         if (
@@ -406,7 +410,7 @@ class AgentRunner:
 
     @staticmethod
     def log_llm_provider_error(ctx: TurnContext, exc: BaseException, settings: Settings) -> None:
-        """Loguea detalles del proveedor LLM para diagnosticar fallos de stream/HTTP."""
+        """Log LLM provider details to diagnose stream/HTTP failures."""
         provider = settings.llm_provider
         if provider == "openai":
             model = settings.openai_model

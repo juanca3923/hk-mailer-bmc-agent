@@ -1,4 +1,4 @@
-"""Punto de entrada del paquete para ejecutar el CLI con `python -m agent`."""
+"""Package entry point to run the CLI with `python -m agent`."""
 
 from agent.cli import main
 

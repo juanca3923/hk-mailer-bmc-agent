@@ -1,11 +1,11 @@
-"""Servicio HTTP de AgentForge.
+"""AgentForge HTTP service.
 
-La aplicación FastAPI y el punto de entrada Uvicorn están en ``http_api.app``.
-Este ``__init__`` está vacío a propósito: importar ``app`` aquí al cargar el
-paquete provocaba un ciclo con ``commons`` (``http_api.lifecycle`` importa
-``http_api.state`` mientras ``commons`` aún se inicializa).
+The FastAPI application and the Uvicorn entry point are in ``http_api.app``.
+This ``__init__`` is empty on purpose: importing ``app`` here when the package
+loaded caused a cycle with ``commons`` (``http_api.lifecycle`` imports
+``http_api.state`` while ``commons`` is still initializing).
 
-Usar siempre ``from http_api.app import app`` o la ruta de objeto ``http_api.app:app``.
+Always use ``from http_api.app import app`` or the object path ``http_api.app:app``.
 """
 
 from __future__ import annotations

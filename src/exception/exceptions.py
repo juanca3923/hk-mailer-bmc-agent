@@ -6,18 +6,18 @@ from langchain_core.tools import ToolException
 
 
 class AgentError(Exception):
-    """Excepción base del agente IA.
+    """Base exception of the AI agent.
 
-    Toda excepción de dominio del agente debe heredar de esta clase para
-    permitir capturarlas selectivamente sin atrapar errores del sistema.
+    Every domain exception of the agent must inherit from this class to
+    allow catching them selectively without trapping system errors.
     """
 
 
 class AgentConfigError(AgentError):
-    """Error de configuración del agente.
+    """Agent configuration error.
 
-    Se lanza cuando faltan archivos de configuración, el prompt está vacío,
-    o los settings son inválidos.
+    Raised when configuration files are missing, the prompt is empty,
+    or the settings are invalid.
     """
 
 

@@ -1,11 +1,11 @@
-"""Reserva/registra el estado DOING_TASK/UP de un turno (HTTP y A2A inbound).
+"""Reserve/record the DOING_TASK/UP state of a turn (HTTP and inbound A2A).
 
-Por defecto (``HTTP_ALLOW_CONCURRENT_TURNS=1``) ``agent_state`` permite turnos
-concurrentes. Con la variable en ``0`` es un run por turno: un turno nuevo se rechaza
-mientras haya uno en curso. En ambos casos ``try_begin_task``/``end_task`` llevan la
-cuenta, así que el estado solo vuelve a UP cuando termina el último turno en curso.
-``try_begin_task`` no tiene ningún ``await`` de por medio, así que es atómico sin
-necesidad de un lock explícito.
+By default (``HTTP_ALLOW_CONCURRENT_TURNS=1``) ``agent_state`` allows concurrent
+turns. With the variable at ``0`` it is one run per turn: a new turn is rejected
+while one is in progress. In both cases ``try_begin_task``/``end_task`` keep the
+count, so the state only goes back to UP when the last turn in progress ends.
+``try_begin_task`` has no ``await`` in between, so it is atomic without needing
+an explicit lock.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from type_defs.models.a2a.inbound import A2AInboundRpcFailure
 
 
 def reserve_turn_or_raise_http() -> None:
-    """Reserva el turno; lanza HTTP 409 si ya hay uno en curso y no se permiten concurrentes."""
+    """Reserve the turn; raise HTTP 409 if one is already in progress and concurrent turns are not allowed."""
     if not agent_state.try_begin_task():
         raise HTTPException(
             status_code=409,
@@ -29,13 +29,13 @@ def reserve_turn_or_raise_http() -> None:
 
 
 def restore_agent_up_after_turn() -> None:
-    """Registra el fin de un turno; vuelve a UP solo si no queda ninguno en curso."""
+    """Record the end of a turn; goes back to UP only if none is left in progress."""
     agent_state.end_task()
 
 
 @asynccontextmanager
 async def http_turn_claim_and_restore_after_task() -> AsyncIterator[None]:
-    """Reserva turno para POST /chat: restaura estado al salir del bloque (tras await del turno)."""
+    """Reserve a turn for POST /chat: restores the state on leaving the block (after the turn's await)."""
     reserve_turn_or_raise_http()
     try:
         yield
@@ -45,7 +45,7 @@ async def http_turn_claim_and_restore_after_task() -> AsyncIterator[None]:
 
 @asynccontextmanager
 async def http_turn_claim_for_stream() -> AsyncIterator[None]:
-    """Reserva turno para POST /chat/stream; la restauración la hace ``stream_sse``."""
+    """Reserve a turn for POST /chat/stream; the restoration is done by ``stream_sse``."""
     reserve_turn_or_raise_http()
     yield
 

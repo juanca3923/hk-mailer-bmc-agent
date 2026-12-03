@@ -1,4 +1,4 @@
-"""Eventos de streaming de chat (SSE) — tipos de alambre servidor → cliente."""
+"""Chat streaming events (SSE) — wire types server → client."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class ChatStreamChunkEvent(TypedDict):
 
 
 class ChatStreamDoneEvent(TypedDict):
-    """Fin de turno con metadatos alineados a la respuesta HTTP de /chat."""
+    """End of turn with metadata aligned with the HTTP response of /chat."""
 
     type: Literal["done"]
     chat_id: str
@@ -36,6 +36,6 @@ ChatStreamServerEvent = ChatStreamChunkEvent | ChatStreamDoneEvent | ChatStreamE
 
 
 def chat_stream_event_to_json_line(event: ChatStreamServerEvent) -> str:
-    """Serializa un evento a una línea JSON (sin prefijo ``data:`` ni CRLF)."""
+    """Serialize an event to a JSON line (without the ``data:`` prefix or CRLF)."""
     payload: dict[str, object] = cast(dict[str, object], event)
     return json.dumps(payload, ensure_ascii=False)

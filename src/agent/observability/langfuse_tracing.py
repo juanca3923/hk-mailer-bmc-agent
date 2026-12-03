@@ -1,4 +1,4 @@
-"""Registro del cliente Langfuse para que el callback de LangChain resuelva credenciales."""
+"""Registration of the Langfuse client so the LangChain callback can resolve credentials."""
 
 from __future__ import annotations
 
@@ -69,20 +69,20 @@ def _build_insecure_span_exporter(
             "x-langfuse-public-key": public_key,
         },
         timeout=LANGFUSE_CLIENT_TIMEOUT_S,
-        _transport=RequestsHTTPTransport(verify=False),  # noqa: S501 — opt-in vía LANGFUSE_SSL_VERIFY=false
+        _transport=RequestsHTTPTransport(verify=False),  # noqa: S501 — opt-in via LANGFUSE_SSL_VERIFY=false
     )
 
 
 def ensure_langfuse_tracing_client(settings: Settings) -> None:
-    """Instancia ``Langfuse`` una vez por ``public_key`` para registrar el recurso OTEL.
+    """Instantiate ``Langfuse`` once per ``public_key`` to register the OTEL resource.
 
-    El ``CallbackHandler`` de LangChain usa ``get_client(public_key=...)``, que requiere
-    que exista un ``Langfuse`` previo con esas credenciales (host/secret viven en el
-    gestor de recursos interno).
+    LangChain's ``CallbackHandler`` uses ``get_client(public_key=...)``, which requires
+    a previous ``Langfuse`` with those credentials to exist (host/secret live in the
+    internal resource manager).
 
-    Cuando ``LANGFUSE_SSL_VERIFY=false``, crea un ``OTLPSpanExporter`` con un transporte
-    ``requests`` sin verificación TLS para que las trazas no fallen por SSL con servidores
-    self-hosted que usan certificado autofirmado.
+    When ``LANGFUSE_SSL_VERIFY=false``, it creates an ``OTLPSpanExporter`` with a
+    ``requests`` transport without TLS verification so traces do not fail on SSL with
+    self-hosted servers that use a self-signed certificate.
     """
     if not settings.langfuse_tracing_ready:
         return

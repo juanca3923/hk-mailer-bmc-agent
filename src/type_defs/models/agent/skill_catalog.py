@@ -1,4 +1,4 @@
-"""TypedDicts para el catálogo de skills locales."""
+"""TypedDicts for the local skills catalog."""
 
 from __future__ import annotations
 
@@ -6,14 +6,14 @@ from typing import TypedDict
 
 
 class SkillCatalogEntry(TypedDict):
-    """Entrada del catálogo de skills inyectado en el system prompt.
+    """Entry of the skills catalog injected into the system prompt.
 
     Attributes
     ----------
     stem : str
-        Nombre lógico de la skill (stem del archivo o nombre de carpeta).
+        Logical name of the skill (file stem or folder name).
     description : str
-        Descripción breve en una sola línea para el bloque ``<skills>``.
+        Short single-line description for the ``<skills>`` block.
     """
 
     stem: str

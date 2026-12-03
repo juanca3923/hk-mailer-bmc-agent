@@ -1,4 +1,4 @@
-"""Protocolos de callable usados en el agente IA."""
+"""Callable protocols used in the AI agent."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from type_defs.models.common.json_types import JsonDict
 
 
 class LogFn(Protocol):
-    """Callable de logging estructurado para eventos de ejecución del agente.
+    """Structured logging callable for the agent's execution events.
 
-    Se usa como tipo del parámetro `log_fn` en AgentRunCallbackHandler para
-    permitir inyectar cualquier función de logging sin acoplarse a una
-    implementación concreta.
+    Used as the type of the `log_fn` parameter in AgentRunCallbackHandler to
+    allow injecting any logging function without coupling to a
+    concrete implementation.
     """
 
     def __call__(

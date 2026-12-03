@@ -1,4 +1,4 @@
-"""Helpers para los interceptors (callbacks) que persisten eventos del agente."""
+"""Helpers for the interceptors (callbacks) that persist agent events."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ from type_defs.models.agent.event_payloads import ToolResultLogEntry
 
 
 class InterceptorHelpers:
-    """Utilidades para extraer y serializar datos de callbacks de LangChain.
+    """Utilities to extract and serialize data from LangChain callbacks.
 
-    Agrupa toda la lógica de parseo de mensajes, conteo de tokens y resumen
-    de herramientas que usan los interceptors de ejecución del agente.
+    Groups all the logic for parsing messages, counting tokens and summarizing
+    tools used by the agent run interceptors.
     """
 
     # ------------------------------------------------------------------
@@ -30,12 +30,12 @@ class InterceptorHelpers:
     LLM_END_LOG_PREVIEW_CHARS: int = 280
 
     # ------------------------------------------------------------------
-    # Helpers de contenido de mensajes
+    # Message content helpers
     # ------------------------------------------------------------------
 
     @staticmethod
     def llm_message_body_text(content: str | list[str | dict[str, object]] | None) -> str:
-        """Normaliza el content de un mensaje LangChain (str o bloques multimodal) a string."""
+        """Normalize the content of a LangChain message (str or multimodal blocks) to a string."""
         parts: list[str] = []
         if content is None:
             return ""
@@ -51,9 +51,9 @@ class InterceptorHelpers:
         return " ".join(parts)
 
     def llm_message_reasoning_plus_content(self, msg: BaseMessage) -> str | None:
-        """Combina reasoning_content (Ollama thinking) con content cuando existan ambos.
+        """Combine reasoning_content (Ollama thinking) with content when both exist.
 
-        Orden: razonamiento primero, luego contenido (separados por línea en blanco).
+        Order: reasoning first, then content (separated by a blank line).
         """
         kwargs = msg.additional_kwargs or {}
         raw_reasoning: str | None = kwargs.get("reasoning_content")
@@ -71,14 +71,19 @@ class InterceptorHelpers:
         messages: list[list[BaseMessage]],
         limit: int = 4000,
     ) -> tuple[str | None, str | None]:
-        """Extrae el último HumanMessage y el último AIMessage del historial de mensajes.
+        """Extract the last HumanMessage and the last AIMessage of the message history.
 
-        Args:
-            messages: Estructura list[list[BaseMessage]] que LangChain pasa a on_chat_model_start.
-            limit: Límite de caracteres para truncar cada mensaje.
+        Parameters
+        ----------
+        messages : list[list[BaseMessage]]
+            Structure LangChain passes to on_chat_model_start.
+        limit : int
+            Character limit used to truncate each message.
 
-        Returns:
-            Tupla (last_human, last_ai), None si no se encuentra el tipo.
+        Returns
+        -------
+        tuple
+            ``(last_human, last_ai)``; ``None`` where that type is not found.
         """
         last_human: str | None = None
         last_ai: str | None = None
@@ -93,7 +98,7 @@ class InterceptorHelpers:
         last_human: str | None,
         last_ai: str | None,
     ) -> tuple[str | None, str | None]:
-        """Actualiza el último humano/IA visto si ``msg`` es de esos tipos."""
+        """Update the last human/AI message seen if ``msg`` is one of those types."""
         name = type(msg).__name__
         if name == "HumanMessage":
             body = self.llm_message_body_text(msg.content)
@@ -119,9 +124,9 @@ class InterceptorHelpers:
         messages: list[list[BaseMessage]],
         limit: int = 4000,
     ) -> list[ToolResultLogEntry]:
-        """ToolMessages consecutivos al final del historial que preceden al llamado al LLM.
+        """Consecutive ToolMessages at the end of the history that precede the LLM call.
 
-        Vacío si este llm_start no va precedido de tools.
+        Empty if this llm_start is not preceded by tools.
         """
         flat = self.flatten_chat_model_message_batches(messages)
         from_end: list[BaseMessage] = []
@@ -156,9 +161,9 @@ class InterceptorHelpers:
         response: LLMResult,
         limit: int = 8000,
     ) -> str | None:
-        """Extrae el texto de la respuesta del LLM desde LLMResult.
+        """Extract the text of the LLM response from an LLMResult.
 
-        Si hay reasoning_content, se incluye antes del content.
+        If there is reasoning_content, it is included before the content.
         """
         parts: list[str] = []
         for gen_list in response.generations:
@@ -193,7 +198,7 @@ class InterceptorHelpers:
         return True
 
     def llm_result_has_suspicious_empty_message(self, response: LLMResult) -> bool:
-        """True si alguna generación del LLMResult es un turno vacío (advertencia)."""
+        """True if any generation of the LLMResult is an empty turn (warning)."""
         return any(self.llm_message_is_effectively_empty(msg) for msg in self.iter_llm_result_ai_messages(response))
 
     def summarize_llm_end_for_logging(
@@ -204,7 +209,7 @@ class InterceptorHelpers:
         output_tokens: int,
         preview_limit: int = 280,
     ) -> str:
-        """Una línea legible para logs a partir de LLMResult (``preview_limit=0`` omite el texto del LLM)."""
+        """A readable one-line summary of an LLMResult for logs (``preview_limit=0`` omits the LLM text)."""
         msgs = list(self.iter_llm_result_ai_messages(response))
         if not msgs:
             return "llm_end: (sin mensajes)"
@@ -269,7 +274,8 @@ class InterceptorHelpers:
 
     def extract_usage_tokens(self, response: LLMResult) -> tuple[int, int]:
         """Extrae input_tokens y output_tokens del LLMResult (Ollama: prompt_eval_count/eval_count)."""
-        inp, out = 0, 0
+        inp = 0
+        out = 0
         if not getattr(response, "generations", None):
             return inp, out
         for gen_list in response.generations:
@@ -286,7 +292,7 @@ class InterceptorHelpers:
         return inp, out
 
     def tool_result_summary(self, output: object, limit: int = 2000) -> str | dict[str, object] | None:
-        """Resumen acotado del resultado de una tool para guardar en payload."""
+        """Bounded summary of a tool result to store in the payload."""
         if output is None:
             return None
         if isinstance(output, dict):
@@ -298,7 +304,7 @@ class InterceptorHelpers:
         return summary
 
     # ------------------------------------------------------------------
-    # Helpers privados de implementación interna
+    # Private implementation helpers
     # ------------------------------------------------------------------
 
     @staticmethod
@@ -320,7 +326,7 @@ class InterceptorHelpers:
 
     @staticmethod
     def first_generation_info(response: LLMResult) -> dict[str, object] | None:
-        """Retorna el primer generation_info disponible en las generaciones del LLMResult."""
+        """Return the first generation_info available in the generations of the LLMResult."""
         for gen_list in response.generations:
             for gen in gen_list:
                 gi = getattr(gen, "generation_info", None)
@@ -330,5 +336,5 @@ class InterceptorHelpers:
 
     @staticmethod
     def as_dict(value: object) -> dict[str, object]:
-        """Retorna value si es dict, de lo contrario un dict vacío."""
+        """Return value if it is a dict, otherwise an empty dict."""
         return value if isinstance(value, dict) else {}

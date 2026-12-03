@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-# JSON-RPC 2.0 — códigos de error estándar y convención del proyecto para ocupación
+# JSON-RPC 2.0 — standard error codes and the project's convention for "busy"
 JSONRPC_PARSE_ERROR = -32700
 JSONRPC_INVALID_REQUEST = -32600
 JSONRPC_METHOD_NOT_FOUND = -32601
@@ -10,11 +10,11 @@ JSONRPC_INVALID_PARAMS = -32602
 JSONRPC_INTERNAL_ERROR = -32603
 JSONRPC_SERVER_BUSY = -32000
 
-# Metadata del agente llamante en ``message.metadata`` (une las trazas de Langfuse de ambos agentes)
+# Calling agent's metadata in ``message.metadata`` (joins the Langfuse traces of both agents)
 CALLER_METADATA_KEYS = ('caller_agent', 'caller_chat_id', 'caller_run_id')
 CALLER_METADATA_MAX_CHARS = 64
 
-# Mensajes de error visibles (español)
+# User-visible error messages (Spanish)
 MSG_PARSE_ERROR = "Parse error"
 MSG_INVALID_REQUEST = "Invalid Request"
 MSG_PARAMS_OBJECT = "params debe ser un objeto"
