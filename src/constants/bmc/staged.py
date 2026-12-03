@@ -3,6 +3,14 @@
 from __future__ import annotations
 
 import re
+from typing import Final
+
+from constants.bmc.messages import (
+    USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE,
+    USER_ERROR_MESSAGE_NETWORK,
+    USER_ERROR_MESSAGE_TIMEOUT,
+)
+from type_defs.enums.bmc import StagedSkipReason
 
 STAGING_ID_PATTERN = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 
@@ -46,3 +54,25 @@ BYTES_PER_KB = 1024
 
 
 BYTES_PER_MB = 1024 * 1024
+
+
+# Spanish reason shown in the ticket note for a file that was not attached, when it needs no data of the file.
+SKIP_REASON_TEXT: Final[dict[StagedSkipReason, str]] = {
+    StagedSkipReason.INVALID_NAME: 'el nombre del archivo no es válido',
+    StagedSkipReason.NOT_ALLOWED: 'ruta no permitida (enlace simbólico o fuera de la carpeta)',
+    StagedSkipReason.MISSING: 'no se encontró en la carpeta compartida',
+}
+
+
+NO_EXTENSION_REASON: Final[str] = 'no tiene extensión y no se puede validar su tipo'
+
+
+# Spanish reason for a file BMC did not accept, by the error text the upload returned.
+UPLOAD_FAILURE_REASON_TEXT: Final[dict[str, str]] = {
+    USER_ERROR_MESSAGE_TIMEOUT: 'el servicio de BMC no respondió a tiempo al adjuntarlo',
+    USER_ERROR_MESSAGE_NETWORK: 'no hubo conexión con BMC al intentar adjuntarlo',
+    USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE: 'BMC rechazó el archivo por su tamaño',
+}
+
+
+UPLOAD_FAILURE_DEFAULT_REASON: Final[str] = 'la plataforma (BMC) falló al adjuntarlo'

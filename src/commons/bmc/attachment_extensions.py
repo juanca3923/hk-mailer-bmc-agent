@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
-from constants.bmc.staged import ALWAYS_ALLOWED_EXTENSIONS, DEFAULT_ALLOWED_EXTENSIONS
+from constants.bmc.staged import ALWAYS_ALLOWED_EXTENSIONS, DEFAULT_ALLOWED_EXTENSIONS, NO_EXTENSION_REASON
+
+
+def file_extension(file_name: str) -> str:
+    """Return the lowercase text after the last dot of ``file_name`` (empty when it has no extension)."""
+    return file_name.strip().rsplit('.', 1)[-1].strip().lower() if '.' in file_name else ''
+
+
+def describe_invalid_type(file_name: str) -> str:
+    """Return the Spanish reason shown in the ticket note for a file whose type is not allowed."""
+    extension = file_extension(file_name)
+    return f'extensión no permitida (.{extension})' if extension else NO_EXTENSION_REASON
 
 
 def parse_extensions(raw: str) -> frozenset[str]:
@@ -40,5 +51,5 @@ def is_extension_allowed(file_name: str, allowed: frozenset[str] | None) -> bool
     """
     if allowed is None:
         return True
-    extension = file_name.strip().rsplit('.', 1)[-1].strip().lower() if '.' in file_name else ''
+    extension = file_extension(file_name)
     return bool(extension) and extension in (allowed | ALWAYS_ALLOWED_EXTENSIONS)

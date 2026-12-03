@@ -11,18 +11,15 @@ import json
 import logging
 from pathlib import Path
 
-from commons.bmc.attachment_extensions import is_extension_allowed
+from commons.bmc.attachment_extensions import describe_invalid_type, is_extension_allowed
 from commons.bmc.attachment_names import final_names
-from commons.bmc.discarded_files import parse_discarded
+from commons.bmc.staged_manifest import parse_manifest
 from commons.bmc.staged_note import format_note
 from constants.bmc.messages import (
     USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED,
-    USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE,
-    USER_ERROR_MESSAGE_NETWORK,
     USER_ERROR_MESSAGE_STAGING_INVALID_ID,
     USER_ERROR_MESSAGE_STAGING_INVALID_MANIFEST,
     USER_ERROR_MESSAGE_STAGING_NOT_FOUND,
-    USER_ERROR_MESSAGE_TIMEOUT,
     USER_ERROR_MESSAGE_WRITE_DISABLED,
 )
 from constants.bmc.staged import (
@@ -30,7 +27,10 @@ from constants.bmc.staged import (
     BYTES_PER_MB,
     MANIFEST_FILE_NAME,
     MAX_ATTACHMENTS_PER_NOTE,
+    SKIP_REASON_TEXT,
     STAGING_ID_PATTERN,
+    UPLOAD_FAILURE_DEFAULT_REASON,
+    UPLOAD_FAILURE_REASON_TEXT,
 )
 from type_defs.enums.bmc import StagedSkipReason
 from type_defs.models.bmc.outputs import BaseOutput
@@ -168,21 +168,10 @@ class StagedFilesAttacher:
     def _read_manifest(folder: Path) -> StagedManifest | None:
         """Return the files to upload and the ones the sender discarded, or ``None`` when the manifest is invalid."""
         try:
-            data = json.loads((folder / MANIFEST_FILE_NAME).read_text(encoding='utf-8'))
-        except (OSError, ValueError):
+            text = (folder / MANIFEST_FILE_NAME).read_text(encoding='utf-8')
+        except OSError:
             return None
-        files = data.get('files') if isinstance(data, dict) else None
-        if not isinstance(files, list):
-            return None
-        entries: list[tuple[str, str]] = []
-        for item in files:
-            name = item.get('name') if isinstance(item, dict) else None
-            if not isinstance(name, str) or not name:
-                return None
-            description = item.get('description')
-            text = description.strip() if isinstance(description, str) else ''
-            entries.append((name, text or name))
-        return StagedManifest(entries, parse_discarded(data.get('discarded')))
+        return parse_manifest(text)
 
     def _classify(
         self, folder: Path, entries: list[tuple[str, str]], outcome: StagedOutcome
@@ -292,26 +281,17 @@ class StagedFilesAttacher:
     @staticmethod
     def _describe_failure(message: str) -> str:
         """Human-readable (Spanish) reason for a file that BMC did not accept, from the tool error text."""
-        if message == USER_ERROR_MESSAGE_TIMEOUT:
-            return 'el servicio de BMC no respondió a tiempo al adjuntarlo'
-        if message == USER_ERROR_MESSAGE_NETWORK:
-            return 'no hubo conexión con BMC al intentar adjuntarlo'
-        if message == USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE:
-            return 'BMC rechazó el archivo por su tamaño'
-        return 'la plataforma (BMC) falló al adjuntarlo'
+        return UPLOAD_FAILURE_REASON_TEXT.get(message, UPLOAD_FAILURE_DEFAULT_REASON)
+
+    def _describe_too_large(self, name: str, outcome: StagedOutcome) -> str:
+        """Reason for a file over the size limit, with its size and the limit."""
+        size = format_size(outcome.sizes[name]) if name in outcome.sizes else 'tamaño desconocido'
+        return f'supera el tamaño máximo permitido ({size}; máximo {format_size(self._max_bytes)})'
 
     def _describe_reason(self, name: str, reason: str, outcome: StagedOutcome) -> str:
         """Human-readable (Spanish) reason shown in the ticket note for a file that was not attached."""
         if reason == StagedSkipReason.TOO_LARGE:
-            size = format_size(outcome.sizes[name]) if name in outcome.sizes else 'tamaño desconocido'
-            return f'supera el tamaño máximo permitido ({size}; máximo {format_size(self._max_bytes)})'
+            return self._describe_too_large(name, outcome)
         if reason == StagedSkipReason.INVALID_TYPE:
-            extension = name.rpartition('.')[2].lower() if '.' in name else ''
-            if extension:
-                return f'extensión no permitida (.{extension})'
-            return 'no tiene extensión y no se puede validar su tipo'
-        if reason == StagedSkipReason.INVALID_NAME:
-            return 'el nombre del archivo no es válido'
-        if reason == StagedSkipReason.NOT_ALLOWED:
-            return 'ruta no permitida (enlace simbólico o fuera de la carpeta)'
-        return 'no se encontró en la carpeta compartida'
+            return describe_invalid_type(name)
+        return SKIP_REASON_TEXT[StagedSkipReason(reason)]

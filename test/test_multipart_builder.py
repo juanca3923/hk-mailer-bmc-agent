@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from commons.bmc.multipart_builder import AttachmentPart, MultipartBuilder
+from commons.bmc.multipart_builder import AttachmentPart, MultipartBuilder, WorkInfoMultipartBody
 from type_defs.models.bmc.ar_values import WorkInfoWorkOrderValues
 
 
@@ -12,9 +12,8 @@ def values() -> WorkInfoWorkOrderValues:
     return WorkInfoWorkOrderValues(work_order_id='WO1', detailed_description='nota')
 
 
-def entry_values(body: object) -> dict:
-    parts = body.as_httpx_files()  # type: ignore[attr-defined]
-    return json.loads(parts['entry'][1])['values']
+def entry_values(body: WorkInfoMultipartBody) -> dict:
+    return json.loads(body.as_httpx_files()['entry'][1])['values']
 
 
 def test_note_without_attachment_has_only_the_entry_part() -> None:
