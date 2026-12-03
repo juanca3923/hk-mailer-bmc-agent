@@ -13,6 +13,7 @@ from database.engine import ensure_schema
 from exception import AgentError
 from services import get_agent_events_service
 from type_defs import StatusAgent
+from type_defs.models.agent.agent_turn import TurnRequest
 
 
 class AgentCLI:
@@ -117,9 +118,8 @@ class AgentCLI:
         self.status = "DOING_TASK"
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
-            user_message=user_input,
-            graph=graph,
-            chat_id=self.chat_id,
+            TurnRequest(user_message=user_input, chat_id=self.chat_id),
+            graph,
             events_service=get_agent_events_service(),
         )
         self.chat_id = result.chat_id
@@ -134,9 +134,8 @@ class AgentCLI:
         runner = get_agent_runner()
         self.user_logger.info("\n[agente] Streaming de respuesta...\n")
         async for event in runner.stream_agent_turn(
-            user_message=user_input,
-            graph=graph,
-            chat_id=self.chat_id,
+            TurnRequest(user_message=user_input, chat_id=self.chat_id),
+            graph,
             events_service=get_agent_events_service(),
         ):
             if event["type"] == "chunk":

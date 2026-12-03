@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from functools import lru_cache
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -40,7 +40,7 @@ from type_defs.enums.domain_literals import (
     ROLE_ASSISTANT,
     ROLE_USER,
 )
-from type_defs.models.agent.agent_turn import AgentTurnResult, ErrorKind, TurnContext
+from type_defs.models.agent.agent_turn import AgentTurnResult, ErrorKind, TurnContext, TurnRequest
 from type_defs.models.agent.chat_stream import (
     ChatStreamChunkEvent,
     ChatStreamDoneEvent,
@@ -212,16 +212,24 @@ class AgentRunner:
             error_kind=error_kind,
         )
 
+    async def finish_turn_unexpected(
+        self, *, ctx: TurnContext, exc: BaseException, settings: Settings
+    ) -> AgentTurnResult:
+        """Clasifica un fallo inesperado (proveedor LLM o funcional), lo registra y lo persiste como error del turno."""
+        error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
+        if error_kind == "llm_provider":
+            self.log_llm_provider_error(ctx, exc, settings)
+        else:
+            logger.exception("run error inesperado: id=%s", ctx.run_id)
+        return await self.finish_turn_error(ctx=ctx, error_detail=repr(exc), error_kind=error_kind)
+
     async def run_agent_turn(
         self,
-        *,
-        user_message: str,
+        request: TurnRequest,
         graph: object,
-        chat_id: UUID | None = None,
+        *,
         callbacks: list[AsyncCallbackHandler] | None = None,
         events_service: AgentEventsService | None = None,
-        origin: str = "chat",
-        caller: Mapping[str, str] | None = None,
     ) -> AgentTurnResult:
         """Ejecuta un turno completo de conversación con el agente (modo no-streaming).
 
@@ -231,16 +239,13 @@ class AgentRunner:
           3. Persiste el resultado y retorna AgentTurnResult.
 
         Args:
-            user_message: Texto enviado por el usuario.
+            request: Mensaje del usuario, chat, origen (``chat``/``a2a``) y datos del agente que llamó.
             graph: Grafo compilado de LangGraph (resultado de build_agent).
-            chat_id: ID del chat existente, o None para crear uno nuevo.
             callbacks: Callbacks de LangChain adicionales (opcional).
             events_service: Si se informa, registra eventos (llm_end, tokens, etc.)
                 asociados al run_id del turno.
-            origin: ``chat`` o ``a2a``; da nombre y tag al trace de Langfuse.
-            caller: Datos del agente que llamó por A2A (``caller_*``); su chat pasa a ser la sesión.
         """
-        ctx = await self.prepare_turn(user_message=user_message, chat_id=chat_id)
+        ctx = await self.prepare_turn(user_message=request.user_message, chat_id=request.chat_id)
         settings = Settings.load()
         config = self.build_graph_invoke_config(ctx, events_service, callbacks, settings)
 
@@ -249,7 +254,11 @@ class AgentRunner:
 
         try:
             with trace_attributes(
-                settings=settings, chat_id=ctx.chat_id, run_id=ctx.run_id, mode=origin, caller=caller
+                settings=settings,
+                chat_id=ctx.chat_id,
+                run_id=ctx.run_id,
+                mode=request.origin,
+                caller=request.caller,
             ):
                 graph_output = await graph.ainvoke(  # type: ignore[attr-defined]
                     {"messages": ctx.messages}, config=config
@@ -265,32 +274,24 @@ class AgentRunner:
 
         # pylint: disable-next=broad-exception-caught
         except Exception as exc:  # noqa: BLE001 — safety-net: garantiza persistencia ante cualquier fallo inesperado
-            error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
-            if error_kind == "llm_provider":
-                self.log_llm_provider_error(ctx, exc, settings)
-            else:
-                logger.exception("run error inesperado: id=%s", ctx.run_id)
-            result = await self.finish_turn_error(ctx=ctx, error_detail=repr(exc), error_kind=error_kind)
+            result = await self.finish_turn_unexpected(ctx=ctx, exc=exc, settings=settings)
 
         return result
 
     async def stream_agent_turn(
         self,
-        *,
-        user_message: str,
+        request: TurnRequest,
         graph: object,
-        chat_id: UUID | None = None,
+        *,
         callbacks: list[AsyncCallbackHandler] | None = None,
         events_service: AgentEventsService | None = None,
-        origin: str = "chat",
-        caller: Mapping[str, str] | None = None,
     ) -> AsyncIterator[ChatStreamServerEvent]:
         """Ejecuta un turno en modo streaming (misma persistencia que ``run_agent_turn``).
 
         Emite eventos ``chunk`` (texto delta), luego ``done`` (éxito o cancelación) o
         ``error`` (fallo controlado tras ``finish_turn_error``).
         """
-        ctx = await self.prepare_turn(user_message=user_message, chat_id=chat_id)
+        ctx = await self.prepare_turn(user_message=request.user_message, chat_id=request.chat_id)
         settings = Settings.load()
         config = self.build_graph_invoke_config(ctx, events_service, callbacks, settings)
 
@@ -300,7 +301,11 @@ class AgentRunner:
         streamed_parts: list[str] = []
         try:
             with trace_attributes(
-                settings=settings, chat_id=ctx.chat_id, run_id=ctx.run_id, mode=origin, caller=caller
+                settings=settings,
+                chat_id=ctx.chat_id,
+                run_id=ctx.run_id,
+                mode=request.origin,
+                caller=request.caller,
             ):
                 async for chunk_event in self.iter_agent_message_chunks(graph, ctx.messages, config):
                     streamed_parts.append(chunk_event["text"])
@@ -332,12 +337,7 @@ class AgentRunner:
 
         # pylint: disable-next=broad-exception-caught
         except Exception as exc:  # noqa: BLE001 — safety-net: garantiza persistencia ante cualquier fallo inesperado
-            error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
-            if error_kind == "llm_provider":
-                self.log_llm_provider_error(ctx, exc, settings)
-            else:
-                logger.exception("run error inesperado: id=%s", ctx.run_id)
-            await self.finish_turn_error(ctx=ctx, error_detail=repr(exc), error_kind=error_kind)
+            await self.finish_turn_unexpected(ctx=ctx, exc=exc, settings=settings)
             terminal = ChatStreamErrorEvent(type="error", detail=repr(exc))
 
         finally:

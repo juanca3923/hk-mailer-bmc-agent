@@ -19,7 +19,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 from agent.runtime import runner as runner_module
 from agent.runtime.runner import AgentRunner
 from exception import AgentError
-from type_defs.models.agent.agent_turn import AgentTurnResult, ErrorKind, TurnContext
+from type_defs.models.agent.agent_turn import AgentTurnResult, ErrorKind, TurnContext, TurnRequest
 
 REPLY = 'respuesta final'
 
@@ -105,14 +105,15 @@ def finished(rec: Recorder) -> list[tuple[str, dict[str, Any]]]:
     return [step for step in rec.finished if step[0] != 'prepare']
 
 
-async def collect(runner: AgentRunner, graph: FakeGraph, **kwargs: Any) -> list[Any]:
-    return [event async for event in runner.stream_agent_turn(user_message='hola', graph=graph, **kwargs)]
+async def collect(runner: AgentRunner, graph: FakeGraph, **request: Any) -> list[Any]:
+    turn = TurnRequest(user_message='hola', **request)
+    return [event async for event in runner.stream_agent_turn(turn, graph)]
 
 
 async def test_a_successful_turn_persists_the_graph_reply(recorder: Recorder) -> None:
     graph = FakeGraph()
 
-    result = await AgentRunner().run_agent_turn(user_message='hola', graph=graph)
+    result = await AgentRunner().run_agent_turn(TurnRequest('hola'), graph)
 
     assert (result.status, result.reply) == ('success', REPLY)
     assert finished(recorder) == [('success', {'reply': REPLY})]
@@ -123,7 +124,7 @@ async def test_a_successful_turn_persists_the_graph_reply(recorder: Recorder) ->
 async def test_the_turn_is_traced_with_its_origin_and_caller(recorder: Recorder) -> None:
     caller = {'caller_agent': 'mailer'}
 
-    await AgentRunner().run_agent_turn(user_message='hola', graph=FakeGraph(), origin='a2a', caller=caller)
+    await AgentRunner().run_agent_turn(TurnRequest('hola', origin='a2a', caller=caller), FakeGraph())
 
     assert recorder.trace['mode'] == 'a2a'
     assert recorder.trace['caller'] == caller
@@ -134,27 +135,27 @@ async def test_the_turn_is_traced_with_its_origin_and_caller(recorder: Recorder)
 async def test_prepare_turn_receives_the_message_and_the_chat(recorder: Recorder) -> None:
     chat_id = uuid4()
 
-    await AgentRunner().run_agent_turn(user_message='buenas', graph=FakeGraph(), chat_id=chat_id)
+    await AgentRunner().run_agent_turn(TurnRequest('buenas', chat_id=chat_id), FakeGraph())
 
     assert recorder.finished[0] == ('prepare', {'user_message': 'buenas', 'chat_id': chat_id})
 
 
 async def test_a_cancelled_turn_is_persisted_as_cancelled(recorder: Recorder) -> None:
-    result = await AgentRunner().run_agent_turn(user_message='hola', graph=FakeGraph(failure=asyncio.CancelledError()))
+    result = await AgentRunner().run_agent_turn(TurnRequest('hola'), FakeGraph(failure=asyncio.CancelledError()))
 
     assert result.status == 'cancelled'
     assert finished(recorder) == [('cancelled', {})]
 
 
 async def test_an_agent_error_is_persisted_with_its_message(recorder: Recorder) -> None:
-    result = await AgentRunner().run_agent_turn(user_message='hola', graph=FakeGraph(failure=AgentError('boom')))
+    result = await AgentRunner().run_agent_turn(TurnRequest('hola'), FakeGraph(failure=AgentError('boom')))
 
     assert result.status == 'error'
     assert finished(recorder) == [('error', {'detail': 'boom', 'kind': None})]
 
 
 async def test_an_unexpected_error_is_a_functional_error(recorder: Recorder) -> None:
-    result = await AgentRunner().run_agent_turn(user_message='hola', graph=FakeGraph(failure=ValueError('x')))
+    result = await AgentRunner().run_agent_turn(TurnRequest('hola'), FakeGraph(failure=ValueError('x')))
 
     assert result.status == 'error'
     assert finished(recorder) == [('error', {'detail': repr(ValueError('x')), 'kind': 'functional'})]
@@ -164,7 +165,7 @@ async def test_an_unexpected_error_is_a_functional_error(recorder: Recorder) -> 
 async def test_an_llm_provider_error_is_tagged_as_such(recorder: Recorder, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(AgentRunner, 'is_llm_provider_error', staticmethod(lambda _exc: True))
 
-    await AgentRunner().run_agent_turn(user_message='hola', graph=FakeGraph(failure=RuntimeError('503')))
+    await AgentRunner().run_agent_turn(TurnRequest('hola'), FakeGraph(failure=RuntimeError('503')))
 
     assert finished(recorder) == [('error', {'detail': repr(RuntimeError('503')), 'kind': 'llm_provider'})]
     assert recorder.llm_errors_logged == 1

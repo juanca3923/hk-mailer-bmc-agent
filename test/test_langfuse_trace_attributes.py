@@ -14,7 +14,7 @@ from agent.observability import langfuse_tracing
 from agent.observability.langfuse_tracing import build_trace_attributes, trace_attributes
 from agent.runtime import runner as runner_module
 from agent.runtime.runner import AgentRunner
-from type_defs.models.agent.agent_turn import AgentTurnResult, TurnContext
+from type_defs.models.agent.agent_turn import AgentTurnResult, TurnContext, TurnRequest
 
 MAX_CHARS = 200
 
@@ -116,7 +116,7 @@ async def _run(monkeypatch: Any, **turn_kwargs: Any) -> tuple[dict[str, bool], d
     fake_settings = SimpleNamespace(agent_slug='agent_bmc')
     monkeypatch.setattr(runner_module.Settings, 'load', staticmethod(lambda: fake_settings))
 
-    await AgentRunner().run_agent_turn(user_message='hola', graph=_FakeGraph(state), **turn_kwargs)
+    await AgentRunner().run_agent_turn(TurnRequest('hola', **turn_kwargs), _FakeGraph(state))
     return state, seen
 
 

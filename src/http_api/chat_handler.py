@@ -16,6 +16,7 @@ from http_api.agent_turn_guard import (
 from http_api.state import agent_state
 from services.persistence.agent_events_service import get_agent_events_service
 from type_defs import ChatRequest, ChatResponse, chat_stream_event_to_json_line
+from type_defs.models.agent.agent_turn import TurnRequest
 
 logger = get_logger()
 
@@ -58,9 +59,8 @@ class ChatHandler:
         logger.info("chat: iniciando turno mensaje_len=%d", len(body.message))
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
-            user_message=body.message,
-            graph=graph,
-            chat_id=body.chat_id,
+            TurnRequest(user_message=body.message, chat_id=body.chat_id),
+            graph,
             events_service=get_agent_events_service(),
         )
         logger.info(
@@ -86,9 +86,8 @@ class ChatHandler:
         events_svc = get_agent_events_service()
         try:
             async for event in runner.stream_agent_turn(
-                user_message=body.message,
-                graph=graph,
-                chat_id=body.chat_id,
+                TurnRequest(user_message=body.message, chat_id=body.chat_id),
+                graph,
                 events_service=events_svc,
             ):
                 line = "data: " + chat_stream_event_to_json_line(event) + "\n\n"

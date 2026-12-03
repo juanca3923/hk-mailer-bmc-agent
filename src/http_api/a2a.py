@@ -21,6 +21,7 @@ from http_api.agent_turn_guard import a2a_reserve_turn_or_busy, restore_agent_up
 from http_api.state import agent_state
 from services.persistence.agent_events_service import get_agent_events_service
 from type_defs.models.a2a.inbound import A2AInboundMessageSendRequest, A2AInboundRpcFailure
+from type_defs.models.agent.agent_turn import TurnRequest
 
 logger = get_logger()
 
@@ -95,12 +96,9 @@ async def a2a_jsonrpc(
         logger.info("a2a message/send: recibido texto_len=%d chat_id=%s", len(req.user_text), req.chat_id)
         runner = get_agent_runner()
         result = await runner.run_agent_turn(
-            user_message=req.user_text,
-            graph=graph,
-            chat_id=req.chat_id,
+            TurnRequest(user_message=req.user_text, chat_id=req.chat_id, origin="a2a", caller=req.caller),
+            graph,
             events_service=get_agent_events_service(),
-            origin="a2a",
-            caller=req.caller,
         )
     finally:
         restore_agent_up_after_turn()
