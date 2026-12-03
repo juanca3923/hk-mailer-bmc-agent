@@ -5,6 +5,14 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 ---
 
+## 2026-12-03 — chore: `max-returns` baja a 3 en pylint y ruff, como dice el estándar
+
+- **Antes**: `.pylintrc` y `ruff.toml` admitían 6 `return` por función aunque el estándar del repo (`.claude/rules/estandar-python.md`) pide 3, así que ni pylint ni ruff avisaban de nada.
+- **Ahora**: `max-returns=3` en ambos. Con ese límite solo fallaba `run_guarded_write` (5 `return`); se parte en dos funciones auxiliares (`_resolve_state` y `_guard`) sin cambiar su lógica ni su orden de guardas (las pruebas de guardas de órdenes de trabajo e incidentes la cubren).
+- **Pendiente** (decisión de diseño, no incluida): `max-args` (9) y `max-locals` (pylint 20, ruff 15) siguen por encima de lo que dice el estándar (5 y 15); bajarlos obliga a cambiar firmas de `AgentRunner`, `AgentRunCallback` y las tools de creación.
+
+---
+
 ## 2026-12-03 — fix: los adjuntos del ticket se ven con su nombre y extensión, y en una sola nota
 
 - **Problema** (WO0000000010760/10762): todos los adjuntos aparecían con el nombre `adjunto` (sin extensión), uno por nota, y las notas decían cosas distintas. **Causa**: el agente mandaba en la entrada el valor fijo `z2AF Work Log01 = "adjunto"` (`WORK_LOG_ATTACHMENT_MARKER`) y BMC usa ese valor como nombre del archivo (`FileNameAttachment1 = adjunto`), no el de la parte multipart.
