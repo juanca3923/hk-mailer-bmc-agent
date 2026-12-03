@@ -23,6 +23,7 @@ STAGING_ID = '0b9f2c1e-7a54-4c1d-9d0e-3f6a1b2c4d5e'
 MAX_BYTES = 100
 MAX_PER_NOTE = 3
 TWO_NOTES = 2
+MAX_DISCARDED_LINE = 400
 
 
 class FakeWriter:
@@ -331,3 +332,67 @@ async def test_file_with_a_disallowed_extension_is_skipped_and_noted(base: Path)
     assert 'virus.exe: extensión no permitida (.exe)' in writer.batch_notes[0]
     assert 'sin_extension: no tiene extensión' in writer.batch_notes[0]
     assert result.success is True
+
+
+async def test_files_the_sender_discarded_are_listed_in_the_note_with_its_reason(base: Path) -> None:
+    stage(base, {'correo_original.eml': b'e', 'foto.png': b'p'})
+    manifest = json.loads((base / STAGING_ID / 'manifest.json').read_text(encoding='utf-8'))
+    manifest['discarded'] = [
+        {'name': 'LEEME.md', 'reason': 'extensión no permitida (.md)'},
+        {'name': 'OneDrive_1.zip', 'reason': 'extensión no permitida (.zip)'},
+    ]
+    (base / STAGING_ID / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+    writer = FakeWriter()
+
+    result = await make(base, writer).attach(STAGING_ID)
+
+    assert writer.shown == ['mensajeOriginal.eml', 'adjunto_1.png']
+    note = writer.batch_notes[0]
+    assert 'LEEME.md: extensión no permitida (.md)' in note
+    assert 'OneDrive_1.zip: extensión no permitida (.zip)' in note
+    assert writer.notes == []
+    skipped = {(item['name'], item['reason']) for item in report(result)['skipped']}
+    assert skipped == {('LEEME.md', 'discarded'), ('OneDrive_1.zip', 'discarded')}
+    assert result.success is True
+
+
+async def test_discarded_files_alone_get_a_note_without_attachments(base: Path) -> None:
+    stage(base, {}, manifest={'files': [], 'discarded': [{'name': 'a.zip', 'reason': 'extensión no permitida (.zip)'}]})
+    writer = FakeWriter()
+
+    result = await make(base, writer).attach(STAGING_ID)
+
+    assert writer.batches == []
+    assert writer.notes == ['No se adjuntaron estos archivos del correo:\n- a.zip: extensión no permitida (.zip)']
+    assert result.success is True
+
+
+@pytest.mark.parametrize(
+    'discarded',
+    ['no es lista', [None, 7, 'x'], [{'reason': 'sin nombre'}], [{'name': '', 'reason': 'vacío'}], [{'name': 5}]],
+)
+async def test_malformed_discarded_is_ignored_without_failing(base: Path, discarded: object) -> None:
+    stage(base, {'a.txt': b'x'}, manifest={'files': [{'name': 'a.txt'}], 'discarded': discarded})
+    writer = FakeWriter()
+
+    result = await make(base, writer).attach(STAGING_ID)
+
+    assert result.success is True
+    assert writer.shown == ['adjunto_1.txt']
+    assert 'No se adjuntaron' not in writer.batch_notes[0]
+
+
+async def test_discarded_text_is_cleaned_and_capped(base: Path) -> None:
+    long_reason = 'motivo ' * 60
+    messy = f'  línea uno\n\nlínea dos {long_reason}'
+    discarded = [{'name': 'raro\nnombre.md', 'reason': messy}, {'name': 'sin motivo.md'}]
+    stage(base, {'a.txt': b'x'}, manifest={'files': [{'name': 'a.txt'}], 'discarded': discarded})
+    writer = FakeWriter()
+
+    await make(base, writer).attach(STAGING_ID)
+
+    lines = [line for line in writer.batch_notes[0].split('\n') if line.startswith('- ') and '.md' in line]
+    assert len(lines) == len(discarded)
+    assert lines[0].startswith('- raro nombre.md: línea uno línea dos motivo')
+    assert len(lines[0]) <= MAX_DISCARDED_LINE
+    assert lines[1] == '- sin motivo.md: no se adjuntó (el servicio que preparó los archivos lo descartó)'

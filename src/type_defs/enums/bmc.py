@@ -11,3 +11,4 @@ class StagedSkipReason(StrEnum):
     INVALID_NAME = 'invalid_name'
     NOT_ALLOWED = 'not_allowed'
     INVALID_TYPE = 'invalid_type'
+    DISCARDED = 'discarded'

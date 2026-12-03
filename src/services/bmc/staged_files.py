@@ -13,6 +13,7 @@ from pathlib import Path
 
 from commons.bmc.attachment_extensions import is_extension_allowed
 from commons.bmc.attachment_names import final_names
+from commons.bmc.discarded_files import parse_discarded
 from commons.bmc.staged_note import format_note
 from constants.bmc.messages import (
     USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED,
@@ -33,7 +34,7 @@ from constants.bmc.staged import (
 )
 from type_defs.enums.bmc import StagedSkipReason
 from type_defs.models.bmc.outputs import BaseOutput
-from type_defs.models.bmc.staged_outcome import StagedFile, StagedOutcome
+from type_defs.models.bmc.staged_outcome import StagedFile, StagedManifest, StagedOutcome
 from type_defs.ports.bmc import TicketWriter
 
 logger = logging.getLogger(__name__)
@@ -121,9 +122,11 @@ class StagedFilesAttacher:
         opened = self._open_staging(staging_id)
         if isinstance(opened, BaseOutput):
             return opened
-        folder, entries = opened
+        folder, manifest = opened
         outcome = StagedOutcome()
-        eligible = self._classify(folder, entries, outcome)
+        for name, reason in manifest.discarded:
+            outcome.skipped.append({'name': name, 'reason': StagedSkipReason.DISCARDED, 'detail': reason})
+        eligible = self._classify(folder, manifest.entries, outcome)
         stop = await self._upload(folder, eligible, outcome)
         if stop is not None:
             return stop
@@ -137,7 +140,7 @@ class StagedFilesAttacher:
         report = {'attached': outcome.attached, 'skipped': outcome.skipped, 'failed': outcome.failed}
         return BaseOutput(success=not outcome.failed, message=json.dumps(report, ensure_ascii=False))
 
-    def _open_staging(self, staging_id: str) -> tuple[Path, list[tuple[str, str]]] | BaseOutput:
+    def _open_staging(self, staging_id: str) -> tuple[Path, StagedManifest] | BaseOutput:
         """Validate the request and read the manifest, or return the failure output."""
         failure: BaseOutput | None = None
         folder = Path()
@@ -154,16 +157,16 @@ class StagedFilesAttacher:
                 failure = BaseOutput(success=False, message=USER_ERROR_MESSAGE_STAGING_NOT_FOUND)
         if failure is not None:
             return failure
-        entries = self._read_manifest(folder)
-        logger.debug('staged files %s: manifest entries=%s', staging_id, None if entries is None else len(entries))
-        if entries is None:
+        manifest = self._read_manifest(folder)
+        logger.debug('staged files %s: manifest=%s', staging_id, None if manifest is None else manifest.entries)
+        if manifest is None:
             logger.warning('staged files rejected: manifest of %s is missing or invalid', staging_id)
             return BaseOutput(success=False, message=USER_ERROR_MESSAGE_STAGING_INVALID_MANIFEST)
-        return folder, entries
+        return folder, manifest
 
     @staticmethod
-    def _read_manifest(folder: Path) -> list[tuple[str, str]] | None:
-        """Return ``(name, description)`` pairs, or ``None`` when the manifest is missing/invalid."""
+    def _read_manifest(folder: Path) -> StagedManifest | None:
+        """Return the files to upload and the ones the sender discarded, or ``None`` when the manifest is invalid."""
         try:
             data = json.loads((folder / MANIFEST_FILE_NAME).read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -179,7 +182,7 @@ class StagedFilesAttacher:
             description = item.get('description')
             text = description.strip() if isinstance(description, str) else ''
             entries.append((name, text or name))
-        return entries
+        return StagedManifest(entries, parse_discarded(data.get('discarded')))
 
     def _classify(
         self, folder: Path, entries: list[tuple[str, str]], outcome: StagedOutcome

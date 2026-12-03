@@ -32,6 +32,16 @@ ATTACHMENT_DISPLAY_PREFIX = 'adjunto_'
 MAX_ATTACHMENTS_PER_NOTE = 3
 
 
+# Limits for what the mailer writes in ``discarded`` (its ``reason`` already comes clean, at most 200 characters).
+MAX_DISCARDED_NAME_CHARS = 150
+
+
+MAX_DISCARDED_REASON_CHARS = 200
+
+
+DISCARDED_WITHOUT_REASON = 'no se adjuntó (el servicio que preparó los archivos lo descartó)'
+
+
 BYTES_PER_KB = 1024
 
 

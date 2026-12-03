@@ -22,3 +22,10 @@ class StagedFile(NamedTuple):
     name: str
     shown_name: str
     description: str
+
+
+class StagedManifest(NamedTuple):
+    """What the shared folder's manifest says: the files to upload and the ones the sender left out."""
+
+    entries: list[tuple[str, str]]
+    discarded: list[tuple[str, str]]
