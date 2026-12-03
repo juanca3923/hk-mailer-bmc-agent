@@ -28,7 +28,6 @@ HEADER_AUTHORIZATION_PREFIX: Final[str] = "AR-JWT"
 COOKIE_AR_JWT: Final[str] = "AR-JWT"
 
 
-WORK_LOG_ATTACHMENT_MARKER: Final[str] = "adjunto"
 
 
 MULTIPART_PART_ENTRY: Final[str] = "entry"

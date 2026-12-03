@@ -97,4 +97,5 @@ AR_Z1D_ACTION_FIELD_WO: Final[str] = "z1D_Action"
 AR_Z1D_ACTION_FIELD_WORK_INFO: Final[str] = "z1D Action"
 
 
-WORK_LOG_ATTACHMENT_FIELD: Final[str] = "z2AF Work Log01"
+# A work log entry (``WOI:WorkInfo`` / ``HPD:WorkLog``) holds up to three attachments, one per field.
+WORK_LOG_ATTACHMENT_FIELDS: Final[tuple[str, ...]] = ("z2AF Work Log01", "z2AF Work Log02", "z2AF Work Log03")

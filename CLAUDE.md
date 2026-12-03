@@ -181,6 +181,7 @@ Copy `.env.example` to `.env` and fill in the required values.
 | `BMC_HTTP_TIMEOUT_SECONDS` | `30.0` | HTTP timeout toward BMC |
 | `BMC_MAX_ATTACHMENT_BYTES` | `10485760` | Max attachment size (10 MiB) |
 | `BMC_ATTACHMENT_BASE_DIR` | (none) | Only folder files can be attached from; unset disables attachments (path traversal/symlinks are rejected) |
+| `TICKET_FILES_ALLOWED_EXTENSIONS` | `pdf,png,jpg,jpeg,gif,bmp,doc,docx,xls,xlsx,csv,txt` | Extensions a ticket attachment may have; **the same variable and values as the mailer** (defense in depth: a disallowed file is skipped and listed in the ticket note). Case, spaces and a leading dot are ignored; the original email (`.eml`) is always allowed |
 | `BMC_VERIFY_API_KEY` | (none) | Shared key (`X-API-Key`) for `POST /people/verify`; unset keeps the endpoint closed (503) |
 
 ### Business defaults — BMC tickets
@@ -267,7 +268,7 @@ between the aggregator (`bmc_tools.py`) and the modules it registers.
 | `bmc_list_incidents_by_email` | List incidents by requester email (`Internet E-mail`, the raw `reporter_email` used at creation — not the `CTM:People`-resolved login id); same lean fields as `bmc_get_incident`, capped at `MAX_TICKETS_BY_EMAIL_RESULTS` | `HPD:IncidentInterface` |
 | `bmc_add_incident_note` | Add note without attachment (rejects if `Closed`) | `HPD:WorkLog` |
 | `bmc_add_incident_attachment` | Add note with file attachment (rejects if `Closed`) | `HPD:WorkLog` multipart |
-| `bmc_attach_staged_files` | Upload every file listed in `<BMC_ATTACHMENT_BASE_DIR>/<staging_id>/manifest.json` to an Incident or WO (one work log entry each); over-limit/missing files are skipped and listed in one note. Takes only a `staging_id`, never paths or bytes | `HPD:WorkLog` / `WOI:WorkInfo` multipart |
+| `bmc_attach_staged_files` | Upload every file listed in `<BMC_ATTACHMENT_BASE_DIR>/<staging_id>/manifest.json` to an Incident or WO, **three files per work log note** (one note for up to three files). Files are shown as `mensajeOriginal.eml` (the mailer's `correo_original.eml`) and `adjunto_<n>.<extension>`; files that are skipped (type not allowed, too large, missing, invalid name) or that BMC fails to accept (error, timeout, no connection), plus the files the sender reports in the manifest's optional `discarded` list (`[{"name", "reason"}]`, shown as sent: one line, cleaned, capped), are listed with their reason in the last note. When a note fails its files are retried one by one, so only the file that fails again is discarded. Takes only a `staging_id`, never paths or bytes | `HPD:WorkLog` / `WOI:WorkInfo` multipart |
 | `bmc_close_incident` | `resolution` required. In Progress PUT → Resolved PUT with `Status_Reason=Closing` and `Resolution`; no ownership change (`Assignee`) and no `Description` (it is the ticket's title) (rejects if `Closed` or not opened by `BMC_USERNAME`) | `HPD:IncidentInterface` |
 
 All tools return a JSON string with `{"success": bool, "message": "..."}`. On success, `message`

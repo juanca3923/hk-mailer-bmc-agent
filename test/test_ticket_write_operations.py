@@ -114,11 +114,11 @@ class FakeHandler:
             return None
         return BaseOutput(success=False, message=USER_ERROR_MESSAGE_WRITE_DISABLED)
 
-    def load_attachment(self, file_path: str) -> AttachmentPart:
+    def load_attachment(self, file_path: str, display_name: str | None = None) -> AttachmentPart:
         if self.load_error is not None:
             raise self.load_error
         self.loaded.append(file_path)
-        return AttachmentPart('evidencia.png', b'data', 'image/png')
+        return AttachmentPart('evidencia.png', b'data', 'image/png', display_name=display_name)
 
 
 @dataclass(frozen=True)

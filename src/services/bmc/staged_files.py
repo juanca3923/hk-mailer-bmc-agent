@@ -11,25 +11,33 @@ import json
 import logging
 from pathlib import Path
 
+from commons.bmc.attachment_extensions import describe_invalid_type, is_extension_allowed
+from commons.bmc.attachment_names import final_names
+from commons.bmc.staged_manifest import parse_manifest
+from commons.bmc.staged_note import format_note
 from constants.bmc.messages import (
     USER_ERROR_MESSAGE_ATTACHMENT_NOT_CONFIGURED,
-    USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE,
     USER_ERROR_MESSAGE_STAGING_INVALID_ID,
     USER_ERROR_MESSAGE_STAGING_INVALID_MANIFEST,
     USER_ERROR_MESSAGE_STAGING_NOT_FOUND,
     USER_ERROR_MESSAGE_WRITE_DISABLED,
 )
-from constants.bmc.staged import BYTES_PER_KB, BYTES_PER_MB, MANIFEST_FILE_NAME, STAGING_ID_PATTERN
+from constants.bmc.staged import (
+    BYTES_PER_KB,
+    BYTES_PER_MB,
+    MANIFEST_FILE_NAME,
+    MAX_ATTACHMENTS_PER_NOTE,
+    SKIP_REASON_TEXT,
+    STAGING_ID_PATTERN,
+    UPLOAD_FAILURE_DEFAULT_REASON,
+    UPLOAD_FAILURE_REASON_TEXT,
+)
 from type_defs.enums.bmc import StagedSkipReason
 from type_defs.models.bmc.outputs import BaseOutput
-from type_defs.models.bmc.staged_outcome import StagedOutcome
+from type_defs.models.bmc.staged_outcome import StagedFile, StagedManifest, StagedOutcome
 from type_defs.ports.bmc import TicketWriter
 
 logger = logging.getLogger(__name__)
-
-# Reasons worth telling the ticket reader about; the rest are internal inconsistencies.
-_NOTE_REASONS = (StagedSkipReason.TOO_LARGE, StagedSkipReason.MISSING)
-
 
 def format_size(size: int) -> str:
     """Return a short human-readable size (``KB`` below 1 MB, ``MB`` above).
@@ -77,18 +85,28 @@ class StagedFilesAttacher:
         Shared folder root (``BMC_ATTACHMENT_BASE_DIR``); ``None`` disables the feature.
     _max_bytes : int
         Largest file BMC accepts.
+    _allowed_extensions : frozenset[str] | None
+        Extensions that may be uploaded; ``None`` disables the filter.
     """
 
-    def __init__(self, writer: TicketWriter, base_dir: Path | None, max_bytes: int) -> None:
+    def __init__(
+        self,
+        writer: TicketWriter,
+        base_dir: Path | None,
+        max_bytes: int,
+        allowed_extensions: frozenset[str] | None = None,
+    ) -> None:
         self._writer = writer
         self._base_dir = base_dir
         self._max_bytes = max_bytes
+        self._allowed_extensions = allowed_extensions
 
     async def attach(self, staging_id: str) -> BaseOutput:
-        """Attach the files listed in ``<base>/<staging_id>/manifest.json``.
+        """Attach the files listed in ``<base>/<staging_id>/manifest.json``, three per ticket note.
 
-        Files over the size limit or missing are not uploaded; one work log note lists them so the
-        ticket reader knows they exist. Other per-file failures do not stop the remaining files.
+        Files that cannot be uploaded (type not allowed, too large, missing, invalid name) are not uploaded; the
+        last note also lists each one with its reason. Every uploaded file is shown with a final name:
+        ``mensajeOriginal.eml`` for the original email and ``adjunto_<n>.<extension>`` for the rest.
 
         Parameters
         ----------
@@ -104,13 +122,14 @@ class StagedFilesAttacher:
         opened = self._open_staging(staging_id)
         if isinstance(opened, BaseOutput):
             return opened
-        folder, entries = opened
+        folder, manifest = opened
         outcome = StagedOutcome()
-        for name, description in entries:
-            stop = await self._process_entry(folder, name, description, outcome)
-            if stop is not None:
-                return stop
-        await self._note_skipped(outcome)
+        for name, reason in manifest.discarded:
+            outcome.skipped.append({'name': name, 'reason': StagedSkipReason.DISCARDED, 'detail': reason})
+        eligible = self._classify(folder, manifest.entries, outcome)
+        stop = await self._upload(folder, eligible, outcome)
+        if stop is not None:
+            return stop
         logger.info(
             'staged files %s: attached=%d skipped=%d failed=%d',
             staging_id,
@@ -121,7 +140,7 @@ class StagedFilesAttacher:
         report = {'attached': outcome.attached, 'skipped': outcome.skipped, 'failed': outcome.failed}
         return BaseOutput(success=not outcome.failed, message=json.dumps(report, ensure_ascii=False))
 
-    def _open_staging(self, staging_id: str) -> tuple[Path, list[tuple[str, str]]] | BaseOutput:
+    def _open_staging(self, staging_id: str) -> tuple[Path, StagedManifest] | BaseOutput:
         """Validate the request and read the manifest, or return the failure output."""
         failure: BaseOutput | None = None
         folder = Path()
@@ -138,54 +157,101 @@ class StagedFilesAttacher:
                 failure = BaseOutput(success=False, message=USER_ERROR_MESSAGE_STAGING_NOT_FOUND)
         if failure is not None:
             return failure
-        entries = self._read_manifest(folder)
-        logger.debug('staged files %s: manifest entries=%s', staging_id, None if entries is None else len(entries))
-        if entries is None:
+        manifest = self._read_manifest(folder)
+        logger.debug('staged files %s: manifest=%s', staging_id, None if manifest is None else manifest.entries)
+        if manifest is None:
             logger.warning('staged files rejected: manifest of %s is missing or invalid', staging_id)
             return BaseOutput(success=False, message=USER_ERROR_MESSAGE_STAGING_INVALID_MANIFEST)
-        return folder, entries
+        return folder, manifest
 
     @staticmethod
-    def _read_manifest(folder: Path) -> list[tuple[str, str]] | None:
-        """Return ``(name, description)`` pairs, or ``None`` when the manifest is missing/invalid."""
+    def _read_manifest(folder: Path) -> StagedManifest | None:
+        """Return the files to upload and the ones the sender discarded, or ``None`` when the manifest is invalid."""
         try:
-            data = json.loads((folder / MANIFEST_FILE_NAME).read_text(encoding='utf-8'))
-        except (OSError, ValueError):
+            text = (folder / MANIFEST_FILE_NAME).read_text(encoding='utf-8')
+        except OSError:
             return None
-        files = data.get('files') if isinstance(data, dict) else None
-        if not isinstance(files, list):
-            return None
-        entries: list[tuple[str, str]] = []
-        for item in files:
-            name = item.get('name') if isinstance(item, dict) else None
-            if not isinstance(name, str) or not name:
-                return None
-            description = item.get('description')
-            text = description.strip() if isinstance(description, str) else ''
-            entries.append((name, text or name))
-        return entries
+        return parse_manifest(text)
 
-    async def _process_entry(
-        self, folder: Path, name: str, description: str, outcome: StagedOutcome
-    ) -> BaseOutput | None:
-        """Upload one file; return a ``BaseOutput`` only when the whole run must stop."""
-        reason = self._skip_reason(folder, name, outcome)
-        if reason is not None:
+    def _classify(
+        self, folder: Path, entries: list[tuple[str, str]], outcome: StagedOutcome
+    ) -> list[tuple[str, str]]:
+        """Split the manifest: return the files that can be uploaded and record the others in ``outcome``."""
+        eligible: list[tuple[str, str]] = []
+        for name, description in entries:
+            reason = self._skip_reason(folder, name, outcome)
+            if reason is None:
+                eligible.append((name, description))
+                continue
             logger.info('staged file skipped: name=%s reason=%s size=%s', name, reason, outcome.sizes.get(name))
-            outcome.skipped.append({'name': name, 'reason': reason})
-            return None
-        result = await self._writer.attach(str(folder / name), description)
-        if result.success:
-            logger.debug('staged file attached: name=%s size=%s', name, outcome.sizes.get(name))
-            outcome.attached.append(name)
-        elif result.message == USER_ERROR_MESSAGE_WRITE_DISABLED:
-            return result
-        elif result.message == USER_ERROR_MESSAGE_ATTACHMENT_TOO_LARGE:
-            outcome.skipped.append({'name': name, 'reason': StagedSkipReason.TOO_LARGE})
-        else:
-            logger.warning('staged file upload failed: name=%s size=%s', name, outcome.sizes.get(name))
-            outcome.failed.append({'name': name, 'message': result.message})
+            detail = self._describe_reason(name, reason, outcome)
+            outcome.skipped.append({'name': name, 'reason': reason, 'detail': detail})
+        return eligible
+
+    async def _upload(
+        self, folder: Path, eligible: list[tuple[str, str]], outcome: StagedOutcome
+    ) -> BaseOutput | None:
+        """Upload the eligible files three per note and leave a note with every file that was not attached.
+
+        When a note fails, its files are retried one by one so only the file BMC refuses is discarded. Skipped
+        files and failed files travel in the last note that goes through; whatever is left is listed in a note
+        without attachments. Returns a ``BaseOutput`` only when the whole run must stop (writes are disabled).
+        """
+        shown = final_names([name for name, _ in eligible])
+        files = [StagedFile(name, shown_name, text) for (name, text), shown_name in zip(eligible, shown, strict=True)]
+        step = MAX_ATTACHMENTS_PER_NOTE
+        batches = [files[start : start + step] for start in range(0, len(files), step)]
+        listed: set[str] = set()
+        for index, batch in enumerate(batches):
+            pending = self._not_attached(outcome) if index == len(batches) - 1 else []
+            result = await self._upload_batch(folder, batch, pending)
+            if result.success:
+                outcome.attached.extend(file.shown_name for file in batch)
+                listed.update(name for name, _ in pending)
+            elif result.message == USER_ERROR_MESSAGE_WRITE_DISABLED:
+                return result
+            else:
+                stop = await self._retry_alone(folder, batch, outcome, result)
+                if stop is not None:
+                    return stop
+        remaining = [item for item in self._not_attached(outcome) if item[0] not in listed]
+        if remaining:
+            await self._note_skipped(remaining)
         return None
+
+    async def _upload_batch(
+        self, folder: Path, batch: list[StagedFile], skipped: list[tuple[str, str]]
+    ) -> BaseOutput:
+        """Upload up to three files in one ticket note whose text lists them (and the skipped ones, when given)."""
+        note = format_note([(file.shown_name, file.description) for file in batch], skipped)
+        paths = [(str(folder / file.name), file.shown_name) for file in batch]
+        return await self._writer.attach_batch(paths, note)
+
+    async def _retry_alone(
+        self, folder: Path, batch: list[StagedFile], outcome: StagedOutcome, first: BaseOutput
+    ) -> BaseOutput | None:
+        """Retry the files of a failed note one by one; discard the ones that fail again.
+
+        A note with a single file is not retried: it is that file that failed. Returns a ``BaseOutput`` only when
+        writes are disabled.
+        """
+        logger.warning('staged files upload failed: files=%d; retrying one by one', len(batch))
+        for file in batch:
+            result = first if len(batch) == 1 else await self._upload_batch(folder, [file], [])
+            if result.success:
+                outcome.attached.append(file.shown_name)
+            elif result.message == USER_ERROR_MESSAGE_WRITE_DISABLED:
+                return result
+            else:
+                logger.warning('staged file discarded after a failed upload: name=%s', file.name)
+                detail = self._describe_failure(result.message)
+                outcome.failed.append({'name': file.name, 'message': result.message, 'detail': detail})
+        return None
+
+    @staticmethod
+    def _not_attached(outcome: StagedOutcome) -> list[tuple[str, str]]:
+        """Return ``(original name, reason)`` of every file left out so far: skipped first, then failed."""
+        return [(item['name'], item['detail']) for item in (*outcome.skipped, *outcome.failed)]
 
     def _skip_reason(self, folder: Path, name: str, outcome: StagedOutcome) -> str | None:
         """Return why ``name`` must not be uploaded, or ``None`` when it can be."""
@@ -193,6 +259,8 @@ class StagedFilesAttacher:
         path = folder / name
         if not is_plain_file_name(name):
             reason = StagedSkipReason.INVALID_NAME
+        elif not is_extension_allowed(name, self._allowed_extensions):
+            reason = StagedSkipReason.INVALID_TYPE
         elif path.is_symlink() or (path.exists() and not path.resolve().is_relative_to(folder)):
             reason = StagedSkipReason.NOT_ALLOWED
         elif not path.is_file():
@@ -204,23 +272,26 @@ class StagedFilesAttacher:
                 reason = StagedSkipReason.TOO_LARGE
         return reason
 
-    async def _note_skipped(self, outcome: StagedOutcome) -> None:
-        """Leave one ticket note listing the files that could not be attached."""
-        lines = [
-            f'- {item["name"]}: {self._describe_reason(item["name"], item["reason"], outcome)}'
-            for item in outcome.skipped
-            if item['reason'] in _NOTE_REASONS
-        ]
-        if not lines:
-            return
-        text = f'No se adjuntaron {len(lines)} archivo(s) del correo:\n' + '\n'.join(lines)
-        result = await self._writer.note(text)
+    async def _note_skipped(self, skipped: list[tuple[str, str]]) -> None:
+        """Leave one ticket note listing the files that could not be attached and why."""
+        result = await self._writer.note(format_note([], skipped))
         if not result.success:
-            logger.warning('No se pudo dejar la nota de adjuntos omitidos (%d archivos)', len(lines))
+            logger.warning('No se pudo dejar la nota de adjuntos omitidos (%d archivos)', len(skipped))
+
+    @staticmethod
+    def _describe_failure(message: str) -> str:
+        """Human-readable (Spanish) reason for a file that BMC did not accept, from the tool error text."""
+        return UPLOAD_FAILURE_REASON_TEXT.get(message, UPLOAD_FAILURE_DEFAULT_REASON)
+
+    def _describe_too_large(self, name: str, outcome: StagedOutcome) -> str:
+        """Reason for a file over the size limit, with its size and the limit."""
+        size = format_size(outcome.sizes[name]) if name in outcome.sizes else 'tamaño desconocido'
+        return f'supera el tamaño máximo permitido ({size}; máximo {format_size(self._max_bytes)})'
 
     def _describe_reason(self, name: str, reason: str, outcome: StagedOutcome) -> str:
-        """Human-readable reason for the ticket note."""
+        """Human-readable (Spanish) reason shown in the ticket note for a file that was not attached."""
         if reason == StagedSkipReason.TOO_LARGE:
-            size = format_size(outcome.sizes[name]) if name in outcome.sizes else 'tamaño desconocido'
-            return f'supera el tamaño máximo permitido ({size}; máximo {format_size(self._max_bytes)})'
-        return 'archivo no encontrado en la carpeta compartida'
+            return self._describe_too_large(name, outcome)
+        if reason == StagedSkipReason.INVALID_TYPE:
+            return describe_invalid_type(name)
+        return SKIP_REASON_TEXT[StagedSkipReason(reason)]

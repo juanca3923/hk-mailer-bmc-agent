@@ -5,6 +5,20 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 ---
 
+## 2026-12-03 — fix: los adjuntos del ticket se ven con su nombre y extensión, y en una sola nota
+
+- **Problema** (WO0000000010760/10762): todos los adjuntos aparecían con el nombre `adjunto` (sin extensión), uno por nota, y las notas decían cosas distintas. **Causa**: el agente mandaba en la entrada el valor fijo `z2AF Work Log01 = "adjunto"` (`WORK_LOG_ATTACHMENT_MARKER`) y BMC usa ese valor como nombre del archivo (`FileNameAttachment1 = adjunto`), no el de la parte multipart.
+- **Nombre**: el valor del campo de adjunto es ahora el nombre visible. El correo original (`correo_original.eml` del mailer) se ve como **`mensajeOriginal.eml`** y los demás, en el orden del manifest, como **`adjunto_<n>.<extensión>`** (extensión en minúsculas; se pierde el nombre original). También lo arregla `bmc_add_*_attachment` (queda con el nombre real del archivo).
+- **Una nota por tres archivos**: `WOI:WorkInfo` y `HPD:WorkLog` tienen tres campos de adjunto (`z2AF Work Log01/02/03`); `bmc_attach_staged_files` sube hasta tres por nota (más de tres = más notas). Probado en QA: 3 adjuntos en una entrada con `FileNameAttachment1/2/3` y `Number of Attachments` correctos, en orden de trabajo e incidente.
+- **Archivos omitidos**: ya no se avisaban todos. Ahora cada archivo que no se sube (extensión no permitida, sin extensión, demasiado grande, no encontrado, nombre o ruta no válidos) se lista con su motivo, en español, en la **última nota** (o en una nota sola si ninguno se pudo adjuntar).
+- **Fallos de BMC al adjuntar**: si una nota con adjuntos falla (error de la plataforma, tiempo de espera, sin conexión), sus archivos se reintentan de a uno y solo el que vuelve a fallar se descarta; se lista en el bloque «No se adjuntaron» con su motivo («la plataforma (BMC) falló al adjuntarlo», «el servicio de BMC no respondió a tiempo al adjuntarlo», «no hubo conexión con BMC al intentar adjuntarlo»). Va en la última nota que se publique o, si no hubo ninguna, en una nota sin adjuntos. La tool devuelve `success=false` y esos archivos en `failed` (con `detail`), como antes. Probado en QA forzando el fallo del lote de 3 y de un archivo.
+- **Archivos que el mailer descartó** (`discarded` del manifest): `manifest.json` puede traer `"discarded": [{"name": "LEEME.md", "reason": "extensión no permitida (.md)"}]` (lo escribe el mailer; los archivos descartados no llegan a la carpeta). Es opcional: si falta o viene mal formado se ignora sin fallar. Cada elemento entra en el bloque «No se adjuntaron» con el motivo tal como lo manda el mailer (una línea, espacios normalizados, nombre ≤150 y motivo ≤200 caracteres; sin motivo, uno genérico) y en `skipped` del reporte con `reason = discarded`. Probado en QA con la carpeta real del mailer (WO0000000010776).
+- **Reporte de la tool**: `attached` trae los nombres visibles; cada elemento de `skipped` suma `detail` con el motivo.
+- **Contrato con el mailer**: el correo original se reconoce por el nombre fijo `correo_original.eml`.
+- **Acción operativa**: reiniciar/reconstruir el agente.
+
+---
+
 ## 2026-12-03 — fix: el cierre de incidentes ya no toma propiedad ni pisa el título
 
 - **Síntoma** (QA, INC000000005611/5647/5648/5649): el primer PUT del cierre (`Assignee` + `In Progress` + descripción «Toma de propiedad previa al cierre») respondía 204 pero el estado seguía `Assigned`, BMC reasignaba el responsable y se perdía el título; el segundo PUT fallaba con 1291115 («transición no permitida de Assigned a Resolved»). El cierre fallaba siempre.
@@ -21,6 +35,15 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 - **Ahora**: `bmc_create_work_order` envía como cliente el mismo First/Last Name que ya resuelve de `CTM:People` por `reporter_email` (igual que el contacto). `Customer Company` sigue fijo (`BMC_DEFAULT_CUSTOMER_COMPANY`, `ARUS`). La búsqueda en `CTM:People` no cambia.
 - **Eliminado**: `BMC_DEFAULT_CUSTOMER_FIRST_NAME`, `BMC_DEFAULT_CUSTOMER_LAST_NAME` y los campos sin uso `default_first_name`/`default_last_name` de `BmcSettings`.
 - **Acción operativa**: quitar esas dos variables de `bmc.env` (si quedan, se ignoran) y reiniciar el agente.
+
+---
+
+## 2026-11-25 — feat: el agente BMC también filtra por extensión los adjuntos de la carpeta compartida
+
+- **Variable compartida**: `TICKET_FILES_ALLOWED_EXTENSIONS`, el mismo nombre, formato y lista por defecto que usa el mailer (`pdf,png,jpg,jpeg,gif,bmp,doc,docx,xls,xlsx,csv,txt`; se ignoran mayúsculas, espacios y el punto inicial; vacía = lista por defecto). El `.eml` del correo original se permite siempre: no es un adjunto del usuario y el mailer lo guarda en cada carpeta.
+- **Defensa en profundidad**: `bmc_attach_staged_files` omite (sin subir) los archivos cuya extensión final no está permitida y los lista en la nota de omitidos; `load_attachment` (usado también por `bmc_add_*_attachment`) los rechaza con un mensaje claro. Sin extensión = no permitido.
+- **`base.prompt.md`**: describe las líneas `staging_id:` y `Archivo:` de `Acción: crear`.
+- **Acción operativa**: el contenedor del BMC debe recibir la variable con el mismo valor que el mailer (hoy el `compose.yml` solo se la pasa al mailer; sin ella se usa la lista por defecto, igual a la del mailer). Reiniciar el agente.
 
 ---
 
