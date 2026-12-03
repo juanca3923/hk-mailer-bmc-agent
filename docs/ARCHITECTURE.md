@@ -145,9 +145,8 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
   - **`commons/text/`** — Utilidades de texto puras.
     - `utils.py`: Utilidades generales del proyecto.
 - **`config/`** — configuración (`Settings`, `BmcSettings`), logger y catálogo de skills.
-  - `bmc_settings.py`: MCP and BMC configuration via Pydantic Settings.
+  - `bmc_settings.py`: BMC configuration via Pydantic Settings.
   - `logger.py`: Loggers para AgentForge.
-  - `logging_config.py`: Application logging: console plus rotating file under ``logs/``.
   - `settings.py`: Configuración de AgentForge.
   - `skill_catalog.py`: Catálogo y lectura segura de skills (guías Markdown bajo `skills/`).
 - **`database/`** — motor, modelos SQLAlchemy, checkpointer y store.
