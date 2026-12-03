@@ -7,11 +7,10 @@ from type_defs.models.bmc.inputs import AddIncidentNoteInput, CloseIncidentInput
 
 
 class FakeSettings:
-    """Minimal stand-in for BmcSettings exposing ``username`` and ``assignee_display_name``."""
+    """Minimal stand-in for BmcSettings exposing ``username``."""
 
-    def __init__(self, username: str, assignee_display_name: str) -> None:
+    def __init__(self, username: str) -> None:
         self.username = username
-        self.assignee_display_name = assignee_display_name
 
 
 class FakeClient:
@@ -50,10 +49,9 @@ class FakeHandler:
         self,
         client: FakeClient,
         username: str = 'svc_mosaico',
-        assignee_display_name: str = 'Mosaico WebServices',
     ) -> None:
         self.client = client
-        self.settings = FakeSettings(username, assignee_display_name)
+        self.settings = FakeSettings(username)
 
     def ensure_write_allowed(self) -> None:
         return None
@@ -66,7 +64,7 @@ async def test_close_rejected_when_not_owner() -> None:
     client = FakeClient(status='In Progress', submitter='otro_usuario')
     handler = FakeHandler(client, username='svc_mosaico')
     result = await IncidentOperations(handler).close(
-        CloseIncidentInput(incident_number='INC1', description='close'),
+        CloseIncidentInput(incident_number='INC1', resolution='resuelto'),
     )
     assert result.success is False
     assert 'otro_usuario' in result.message
@@ -77,38 +75,35 @@ async def test_close_succeeds_when_in_progress_and_owner() -> None:
     client = FakeClient(status='In Progress', submitter='svc_mosaico')
     handler = FakeHandler(client, username='svc_mosaico')
     result = await IncidentOperations(handler).close(
-        CloseIncidentInput(incident_number='INC1', description='close'),
+        CloseIncidentInput(incident_number='INC1', resolution='resuelto'),
     )
     assert result.success is True
-    expected_put_calls = 2  # ownership+In Progress PUT, final Resolved PUT
+    expected_put_calls = 2  # In Progress PUT, final Resolved PUT
     assert len(client.update_calls) == expected_put_calls
-    _, ownership_body = client.update_calls[0]
-    assert ownership_body['values']['Status'] == 'In Progress'
-    assert ownership_body['values']['Assignee'] == 'Mosaico WebServices'
+    _, in_progress_body = client.update_calls[0]
+    assert in_progress_body['values'] == {'Status': 'In Progress'}
     _, final_body = client.update_calls[1]
-    assert final_body['values']['Status'] == 'Resolved'
-    assert final_body['values']['Status_Reason'] == 'Closing'
+    assert final_body['values'] == {'Status': 'Resolved', 'Status_Reason': 'Closing', 'Resolution': 'resuelto'}
 
 
-async def test_close_succeeds_from_assigned_takes_ownership_and_progresses() -> None:
+async def test_close_succeeds_from_assigned_without_taking_ownership() -> None:
     client = FakeClient(status='Assigned', submitter='svc_mosaico')
     handler = FakeHandler(client, username='svc_mosaico')
     result = await IncidentOperations(handler).close(
-        CloseIncidentInput(incident_number='INC1', description='close'),
+        CloseIncidentInput(incident_number='INC1', resolution='resuelto'),
     )
     assert result.success is True
     expected_put_calls = 2
     assert len(client.update_calls) == expected_put_calls
-    _, ownership_body = client.update_calls[0]
-    assert ownership_body['values']['Status'] == 'In Progress'
-    assert ownership_body['values']['Assignee'] == 'Mosaico WebServices'
+    _, in_progress_body = client.update_calls[0]
+    assert in_progress_body['values'] == {'Status': 'In Progress'}
 
 
 async def test_close_rejected_when_already_closed() -> None:
     client = FakeClient(status='Closed', submitter='svc_mosaico')
     handler = FakeHandler(client, username='svc_mosaico')
     result = await IncidentOperations(handler).close(
-        CloseIncidentInput(incident_number='INC1', description='close'),
+        CloseIncidentInput(incident_number='INC1', resolution='resuelto'),
     )
     assert result.success is False
     assert client.update_calls == []

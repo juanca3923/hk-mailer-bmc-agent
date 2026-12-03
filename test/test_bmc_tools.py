@@ -48,11 +48,10 @@ REPORTER_EMAIL = 'ana.reportante@arus.com.co'
 
 
 class FakeSettings:
-    """Minimal stand-in for BmcSettings exposing ``username`` and ``assignee_display_name``."""
+    """Minimal stand-in for BmcSettings exposing ``username``."""
 
-    def __init__(self, username: str = 'svc_mosaico', assignee_display_name: str = 'Mosaico WebServices') -> None:
+    def __init__(self, username: str = 'svc_mosaico') -> None:
         self.username = username
-        self.assignee_display_name = assignee_display_name
 
 
 class FakeClient:
@@ -178,7 +177,7 @@ async def test_bmc_close_incident_reflects_guard_failure(monkeypatch: pytest.Mon
     client = FakeClient(status='In Progress', submitter='otro_usuario')
     monkeypatch.setattr(tool_handler, 'get_shared_handler', lambda: FakeHandler(client))
 
-    raw = await bmc_tool('bmc_close_incident').ainvoke({'incident_number': 'INC1', 'description': 'cierre'})
+    raw = await bmc_tool('bmc_close_incident').ainvoke({'incident_number': 'INC1', 'resolution': 'cierre'})
 
     payload = json.loads(raw)
     assert payload['success'] is False
@@ -348,7 +347,6 @@ def test_incident_description_fields_expose_100_char_limit_to_the_model() -> Non
     AR field — regression for 'Value does not fall within the limits specified
     for the field... Maximum length -100'."""
     assert bmc_tool('bmc_create_incident').args['description']['maxLength'] == INCIDENT_DESCRIPTION_MAX_LENGTH
-    assert bmc_tool('bmc_close_incident').args['description']['maxLength'] == INCIDENT_DESCRIPTION_MAX_LENGTH
 
 
 def test_create_incident_input_rejects_description_over_100_chars() -> None:
@@ -363,9 +361,12 @@ def test_create_incident_input_rejects_description_over_100_chars() -> None:
         )
 
 
-def test_close_incident_input_rejects_description_over_100_chars() -> None:
+def test_close_incident_requires_the_resolution_and_has_no_description() -> None:
+    schema = bmc_tool('bmc_close_incident').args_schema
+    assert schema.model_fields['resolution'].is_required()
+    assert 'description' not in schema.model_fields
     with pytest.raises(pydantic.ValidationError):
-        CloseIncidentInput(incident_number='INC1', description='x' * (INCIDENT_DESCRIPTION_MAX_LENGTH + 1))
+        CloseIncidentInput(incident_number='INC1')
 
 
 def test_bmc_create_work_order_requires_categorization_params_explicitly() -> None:

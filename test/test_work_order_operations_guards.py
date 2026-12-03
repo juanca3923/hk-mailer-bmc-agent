@@ -8,11 +8,10 @@ from type_defs.models.bmc.inputs import AddWorkOrderNoteInput, CloseWorkOrderInp
 
 
 class FakeSettings:
-    """Minimal stand-in for BmcSettings exposing ``username`` and ``assignee_display_name``."""
+    """Minimal stand-in for BmcSettings exposing ``username``."""
 
-    def __init__(self, username: str, assignee_display_name: str) -> None:
+    def __init__(self, username: str) -> None:
         self.username = username
-        self.assignee_display_name = assignee_display_name
         self.form_wo_full = 'WOI:WorkOrder'
 
 
@@ -64,10 +63,9 @@ class FakeHandler:
         self,
         client: FakeClient,
         username: str = 'svc_mosaico',
-        assignee_display_name: str = 'Mosaico WebServices',
     ) -> None:
         self.client = client
-        self.settings = FakeSettings(username, assignee_display_name)
+        self.settings = FakeSettings(username)
 
     def ensure_write_allowed(self) -> None:
         return None

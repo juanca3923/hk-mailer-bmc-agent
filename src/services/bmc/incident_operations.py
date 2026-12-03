@@ -27,7 +27,6 @@ from constants.bmc.tickets import (
     DEFAULT_INCIDENT_CATEGORIZATION_FALLBACK_TIER_2,
     DEFAULT_INCIDENT_CLOSE_FINAL_STATUS,
     DEFAULT_INCIDENT_CLOSE_INTERMEDIATE_STATUS,
-    DEFAULT_INCIDENT_CLOSE_OWNERSHIP_DESCRIPTION,
     DEFAULT_INCIDENT_CLOSE_STATUS_REASON,
     INCIDENT_FIXED_IMPACT,
     INCIDENT_FIXED_URGENCY,
@@ -306,12 +305,13 @@ class IncidentOperations:
         return await self._guarded_write(data.incident_number, post)
 
     async def close(self, data: CloseIncidentInput) -> BaseOutput:
-        """Close an incident: PUT ownership+In Progress, then PUT close (Resolved).
+        """Close an incident: PUT In Progress, then PUT close (Resolved).
 
-        Does not require the ticket to already be ``In Progress``: the first PUT takes
-        ownership (``Assignee``) and moves it there from any non-``Closed`` status. Only
-        rejects tickets already ``Closed`` and tickets not opened by this agent's own BMC
-        user (``Submitter``), before issuing any write.
+        The agent no longer takes ownership of the ticket (no ``Assignee``) and sends no
+        ``Description`` (it is the ticket's title and would be overwritten): only the
+        status changes and the resolution is recorded. Does not require the ticket to
+        already be ``In Progress``. Only rejects tickets already ``Closed`` and tickets
+        not opened by this agent's own BMC user (``Submitter``), before issuing any write.
 
         Parameters
         ----------
@@ -324,14 +324,9 @@ class IncidentOperations:
             Success or error output for the tool.
         """
         async def close_flow(state: TicketState) -> BaseOutput:
-            ownership = UpdateIncidentStatusValues(
-                description=DEFAULT_INCIDENT_CLOSE_OWNERSHIP_DESCRIPTION,
-                status=DEFAULT_INCIDENT_CLOSE_INTERMEDIATE_STATUS,
-                assignee=self._handler.settings.assignee_display_name,
-            )
-            await self._handler.client.update_incident(state.request_id, EntryValuesMapper.wrap_entry_body(ownership))
+            in_progress = UpdateIncidentStatusValues(status=DEFAULT_INCIDENT_CLOSE_INTERMEDIATE_STATUS)
+            await self._handler.client.update_incident(state.request_id, EntryValuesMapper.wrap_entry_body(in_progress))
             close_values = CloseIncidentValues(
-                description=data.description,
                 resolution=data.resolution,
                 status=DEFAULT_INCIDENT_CLOSE_FINAL_STATUS,
                 status_reason=DEFAULT_INCIDENT_CLOSE_STATUS_REASON,

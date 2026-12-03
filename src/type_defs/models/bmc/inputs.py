@@ -305,26 +305,16 @@ class CloseWorkOrderInput(WorkOrderIdInput):
 
 
 class CloseIncidentInput(IncidentNumberInput):
-    """Close an incident (orchestrates ownership PUT + close PUT).
+    """Close an incident (In Progress PUT + Resolved PUT).
 
-    The intermediate ``Status`` (ownership) is always ``'In Progress'`` and the final
-    ``Status`` is always ``'Resolved'``; neither is a caller-supplied parameter. ``Status
-    Reason`` is always ``'Closing'``, matching bmc-mcp.
+    The intermediate ``Status`` is always ``'In Progress'`` and the final ``Status`` is
+    always ``'Resolved'``; neither is a caller-supplied parameter. ``Status Reason`` is
+    always ``'Closing'``. The agent takes no ownership and sends no ``Description`` (the
+    ticket's title): the closing is described only by ``resolution``.
     """
 
-    description: str = Field(
+    resolution: str = Field(
         ...,
         min_length=1,
-        max_length=INCIDENT_DESCRIPTION_MAX_LENGTH,
-        description=(
-            f"Short closing summary (hard limit: {INCIDENT_DESCRIPTION_MAX_LENGTH} "
-            "characters, rejected by BMC above that) — summarize, do not narrate the full "
-            "resolution here. Put the full explanation in ``resolution`` instead, or as a "
-            "separate note via ``bmc_add_incident_note`` before closing."
-        ),
-    )
-    resolution: str = Field(
-        default="Solución no especificada",
-        min_length=1,
-        description="How the incident was actually solved; replace the placeholder default.",
+        description="How the incident was actually solved; it is what the service desk reads on the closed ticket.",
     )

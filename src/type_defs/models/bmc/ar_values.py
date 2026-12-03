@@ -101,13 +101,11 @@ class UpdateWorkOrderStatusValues(BaseModel):
 
 
 class UpdateIncidentStatusValues(BaseModel):
-    """Intermediate PUT before closing an incident."""
+    """Intermediate PUT before closing an incident (status only: no ownership, no title)."""
 
     model_config = ConfigDict(populate_by_name=True)
 
-    description: str = Field(alias="Description")
     status: IncidentStatusField = Field(alias="Status")
-    assignee: str | None = Field(default=None, alias="Assignee")
 
 
 class UpdateIncidentCategorizationValues(BaseModel):
@@ -129,11 +127,10 @@ class CloseWorkOrderValues(BaseModel):
 
 
 class CloseIncidentValues(BaseModel):
-    """Close PUT for incident."""
+    """Close PUT for incident (no ``Description``: it is the ticket's title)."""
 
     model_config = ConfigDict(populate_by_name=True)
 
-    description: str = Field(alias="Description")
     resolution: str | None = Field(default=None, alias="Resolution")
     status: OptionalIncidentStatusField = Field(default=None, alias="Status")
     status_reason: str | None = Field(default=None, alias="Status_Reason")

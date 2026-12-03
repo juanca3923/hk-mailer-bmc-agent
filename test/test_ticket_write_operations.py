@@ -46,7 +46,6 @@ BMC_DOWN = 'BMC caído'
 
 class FakeSettings:
     username = USERNAME
-    assignee_display_name = 'Mosaico WebServices'
 
 
 class FakeClient:
@@ -140,7 +139,7 @@ INCIDENT = Kind(
     operations=IncidentOperations,
     note_input=lambda: AddIncidentNoteInput(incident_number=TICKET_ID, note_text='nota'),
     attachment_input=lambda: AddIncidentAttachmentInput(incident_number=TICKET_ID, note_text='nota', file_path='f.png'),
-    close_input=lambda: CloseIncidentInput(incident_number=TICKET_ID, description='cierre'),
+    close_input=lambda: CloseIncidentInput(incident_number=TICKET_ID, resolution='cierre'),
     not_found_message=USER_ERROR_MESSAGE_INCIDENT_NOT_FOUND.format(incident_number=TICKET_ID),
     request_id_missing_message=USER_ERROR_MESSAGE_INCIDENT_REQUEST_ID_MISSING,
 )
