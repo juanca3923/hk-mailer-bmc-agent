@@ -24,7 +24,6 @@ class FakeSettings:
 
     def __init__(self, base: Path | None, allow_write: bool = True) -> None:
         self.username = 'svc_mosaico'
-        self.assignee_display_name = 'Mosaico WebServices'
         self.attachment_base_dir = base
         self.max_attachment_bytes = MAX_BYTES
         self.attachment_extensions: frozenset[str] | None = None

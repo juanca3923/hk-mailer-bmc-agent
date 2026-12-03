@@ -5,6 +5,16 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 ---
 
+## 2026-12-03 — fix: el cierre de incidentes ya no toma propiedad ni pisa el título
+
+- **Síntoma** (QA, INC000000005611/5647/5648/5649): el primer PUT del cierre (`Assignee` + `In Progress` + descripción «Toma de propiedad previa al cierre») respondía 204 pero el estado seguía `Assigned`, BMC reasignaba el responsable y se perdía el título; el segundo PUT fallaba con 1291115 («transición no permitida de Assigned a Resolved»). El cierre fallaba siempre.
+- **Ahora**: `bmc_close_incident` hace `In Progress` (solo el estado) → `Resolved` con `Status_Reason=Closing` y `Resolution`. Sin `Assignee` y sin `Description` (es el título del ticket). Probado en QA con INC000000005652: `Resolved`, título intacto y responsable sin cambiar.
+- **Cambio de contrato**: se quita el parámetro `description` (el resumen de ≤100 caracteres que se escribía como título) y `resolution` pasa a ser **obligatoria**, sin el texto de relleno «Solución no especificada». Es lo único que describe el cierre.
+- **Eliminado**: `BMC_ASSIGNEE_DISPLAY_NAME` (obligatoria hasta ahora; ya nadie la usa) y la constante `DEFAULT_INCIDENT_CLOSE_OWNERSHIP_DESCRIPTION`. Si `bmc.env` aún la define, se ignora.
+- **Acción operativa**: reiniciar el agente; se puede borrar `BMC_ASSIGNEE_DISPLAY_NAME` de `bmc.env`.
+
+---
+
 ## 2026-11-25 — feat: el cliente del Work Order es el solicitante y se eliminan `BMC_DEFAULT_CUSTOMER_FIRST_NAME/LAST_NAME`
 
 - **Antes**: `Customer First/Last Name` iban fijos (`Mosaico`/`WebServices`; el fallback del código era `IA`, distinto de lo documentado, y BMC rechazaba la creación con «Requested For user is not a registered user»). El ticket mostraba como Cliente a una persona ficticia, y `bmc_list_work_orders_by_email` no lo encontraba.

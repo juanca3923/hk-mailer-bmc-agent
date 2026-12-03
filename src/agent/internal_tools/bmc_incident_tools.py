@@ -363,28 +363,15 @@ class IncidentTools(ToolSet):
     async def close(
         self,
         incident_number: Annotated[str, Field(min_length=1, description='Incident Number to close.')],
-        description: Annotated[
-            str,
-            Field(
-                min_length=1,
-                max_length=INCIDENT_DESCRIPTION_MAX_LENGTH,
-                description=(
-                    'Short closing summary (hard limit: 100 characters — BMC rejects the '
-                    'whole request above that). Summarize, do not narrate the full '
-                    'resolution here; put the full explanation in `resolution` or as a '
-                    'separate note via `bmc_add_incident_note` before closing.'
-                ),
-            ),
-        ],
         resolution: Annotated[
             str,
             Field(
                 min_length=1,
-                description='How the incident was actually solved; replace the placeholder default.',
+                description='How the incident was actually solved; the service desk reads it on the closed ticket.',
             ),
-        ] = 'Solución no especificada',
+        ],
     ) -> str:
-        """Close an Incident, taking ownership of it and moving it to Resolved.
+        """Close an Incident, moving it through In Progress to Resolved without taking ownership.
 
         Works from any open status, but only on an incident created by this agent's own
         BMC user. There is no tool to reopen it afterwards.
@@ -397,7 +384,6 @@ class IncidentTools(ToolSet):
         handler = tool_handler.get_shared_handler()
         data = CloseIncidentInput(
             incident_number=incident_number,
-            description=description,
             resolution=resolution,
         )
         result = await IncidentOperations(handler).close(data)
@@ -455,8 +441,9 @@ class IncidentTools(ToolSet):
                 tools.close,
                 name='bmc_close_incident',
                 description=(
-                    'Close an Incident, taking ownership and moving it to Resolved. Only works on '
-                    "an incident created by this agent's own BMC user, from any open status. "
+                    'Close an Incident, moving it to Resolved and recording the resolution (the agent takes '
+                    "no ownership). Only works on an incident created by this agent's own BMC user, from "
+                    'any open status. '
                     'Irreversible — there is no tool to reopen it afterwards.'
                 ),
             ),

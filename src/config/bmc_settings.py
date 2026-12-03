@@ -115,11 +115,6 @@ class BmcSettings(BaseSettings):
         description='API key / password for service account',
         min_length=1,
     )
-    assignee_display_name: str = Field(
-        ...,
-        description='Nombre visible del asignado en Mosaico (campo AR ASCHG), distinto del login (username)',
-        min_length=1,
-    )
     jwt_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     jwt_refresh_margin_seconds: int = Field(default=300, ge=0, le=3600)
     jwt_refresh_interval_seconds: int = Field(

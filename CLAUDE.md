@@ -167,7 +167,6 @@ Copy `.env.example` to `.env` and fill in the required values.
 | `BMC_BASE_URL` | BMC REST API base URL (e.g. `https://arus-dev-restapi.onbmc.com`) |
 | `BMC_USERNAME` | Service account email; also compared against a ticket's `Submitter` by the `require_submitter` close guard |
 | `BMC_PASSWORD` | Service account password / API key |
-| `BMC_ASSIGNEE_DISPLAY_NAME` | Display name used for `Assignee` when an incident is taken before resolving it (work orders no longer take ownership); distinct from `BMC_USERNAME` |
 
 ### Optional — BMC
 
@@ -270,7 +269,7 @@ between the aggregator (`bmc_tools.py`) and the modules it registers.
 | `bmc_add_incident_note` | Add note without attachment (rejects if `Closed`) | `HPD:WorkLog` |
 | `bmc_add_incident_attachment` | Add note with file attachment (rejects if `Closed`) | `HPD:WorkLog` multipart |
 | `bmc_attach_staged_files` | Upload every file listed in `<BMC_ATTACHMENT_BASE_DIR>/<staging_id>/manifest.json` to an Incident or WO (one work log entry each); over-limit/missing files are skipped and listed in one note. Takes only a `staging_id`, never paths or bytes | `HPD:WorkLog` / `WOI:WorkInfo` multipart |
-| `bmc_close_incident` | Ownership PUT (`Assignee`) → Resolved PUT with `Status_Reason=Closing` (rejects if `Closed` or not opened by `BMC_USERNAME`) | `HPD:IncidentInterface` |
+| `bmc_close_incident` | `resolution` required. In Progress PUT → Resolved PUT with `Status_Reason=Closing` and `Resolution`; no ownership change (`Assignee`) and no `Description` (it is the ticket's title) (rejects if `Closed` or not opened by `BMC_USERNAME`) | `HPD:IncidentInterface` |
 
 All tools return a JSON string with `{"success": bool, "message": "..."}`. On success, `message`
 contains TOON-encoded structured data. On error, `message` contains a user-facing Spanish error.
