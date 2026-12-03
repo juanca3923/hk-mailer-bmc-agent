@@ -350,12 +350,12 @@ class WorkOrderTools(ToolSet):
         total = len(result.entries)
         rows = [
             WorkOrderByEmailRow(
-                work_order_id=str(e.values.data.get(AR_FIELD_WORK_ORDER_ID, '')),
-                status=str(e.values.data.get('Status', '')),
-                summary=str(e.values.data.get('Description', '')),
-                assigned_group=str(e.values.data.get(AR_FIELD_WORK_ORDER_ASGRP, '')),
+                work_order_id=str(entry.values.data.get(AR_FIELD_WORK_ORDER_ID, '')),
+                status=str(entry.values.data.get('Status', '')),
+                summary=str(entry.values.data.get('Description', '')),
+                assigned_group=str(entry.values.data.get(AR_FIELD_WORK_ORDER_ASGRP, '')),
             )
-            for e in result.entries[: data.limit]
+            for entry in result.entries[: data.limit]
         ]
         out = WorkOrdersByEmailData(
             email=data.email,

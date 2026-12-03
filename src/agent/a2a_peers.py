@@ -97,9 +97,12 @@ async def fetch_agent_card(client: httpx.AsyncClient, base_url: str, assistant_i
         resp.raise_for_status()
         data = resp.json()
         return cast(JsonDict, data) if isinstance(data, dict) else {}
-    except (httpx.HTTPError, json.JSONDecodeError) as e:
+    except (httpx.HTTPError, json.JSONDecodeError) as exc:
         logger.warning(
-            "a2a Agent Card falló host=%s assistant=%s: %s", urlsplit(base_url).hostname, assistant_id, type(e).__name__
+            "a2a Agent Card falló host=%s assistant=%s: %s",
+            urlsplit(base_url).hostname,
+            assistant_id,
+            type(exc).__name__,
         )
         return {}
 

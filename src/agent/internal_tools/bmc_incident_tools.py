@@ -263,12 +263,12 @@ class IncidentTools(ToolSet):
         total = len(result.entries)
         rows = [
             IncidentByEmailRow(
-                incident_number=str(e.values.data.get(AR_FIELD_INCIDENT_NUMBER, '')),
-                status=str(e.values.data.get('Status', '')),
-                description=str(e.values.data.get('Description', '')),
-                assigned_group=str(e.values.data.get(AR_FIELD_INCIDENT_ASSIGNED_GROUP, '')),
+                incident_number=str(entry.values.data.get(AR_FIELD_INCIDENT_NUMBER, '')),
+                status=str(entry.values.data.get('Status', '')),
+                description=str(entry.values.data.get('Description', '')),
+                assigned_group=str(entry.values.data.get(AR_FIELD_INCIDENT_ASSIGNED_GROUP, '')),
             )
-            for e in result.entries[: data.limit]
+            for entry in result.entries[: data.limit]
         ]
         out = IncidentsByEmailData(
             email=data.email,
