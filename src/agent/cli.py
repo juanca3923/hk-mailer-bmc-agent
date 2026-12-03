@@ -182,15 +182,15 @@ class AgentCLI:
             await ensure_schema()
             async with build_agent(self.settings) as graph:
                 await self._repl_loop(graph)
-        except FileNotFoundError as e:
-            self.logger.error("Error: no se encontró el system prompt.\n- %s\n", e)
-            self.user_logger.error("Error: no se encontró el system prompt.\n- %s\n", e)
+        except FileNotFoundError as exc:
+            self.logger.error("Error: no se encontró el system prompt.\n- %s\n", exc)
+            self.user_logger.error("Error: no se encontró el system prompt.\n- %s\n", exc)
             self.user_logger.error("Verifica que exista `system.promt.md` en la raíz de `agent_linux_server/`.")
             exit_code = 2
-        except AgentError as e:
+        except AgentError as exc:
             self.logger.exception("Error al iniciar el agente (Ollama/MCP/config).")
             self.user_logger.error("Error al iniciar el agente (Ollama/MCP/config).")
-            self.user_logger.error("- %s: %s", type(e).__name__, e)
+            self.user_logger.error("- %s: %s", type(exc).__name__, exc)
             self.user_logger.error("\nChecklist:")
             self.user_logger.error("- Ollama corriendo y accesible (ver `OLLAMA_BASE_URL`).")
             self.user_logger.error("- MCP accesible (ver `MCP_URLS`, debe terminar en `/mcp`).")

@@ -84,7 +84,7 @@ async def get_last_run() -> RunDetailResponse:
         error_text=run_data.error_text,
         total_input_tokens=run_data.total_input_tokens,
         total_output_tokens=run_data.total_output_tokens,
-        events=[EventDetail(event_type=e.event_type, ts=e.ts, payload=e.payload) for e in events],
+        events=[EventDetail(event_type=event.event_type, ts=event.ts, payload=event.payload) for event in events],
     )
 
 
@@ -118,14 +118,14 @@ async def get_chat_messages(chat_id: UUID) -> list[ChatMessageResponse]:
         raise HTTPException(status_code=404, detail="Chat no encontrado o sin mensajes")
     return [
         ChatMessageResponse(
-            id=m.id,
-            role=m.role,
-            message_type=m.message_type,
-            content=m.content,
-            ts=m.ts,
-            agent_run_id=m.agent_run_id,
+            id=message.id,
+            role=message.role,
+            message_type=message.message_type,
+            content=message.content,
+            ts=message.ts,
+            agent_run_id=message.agent_run_id,
         )
-        for m in messages
+        for message in messages
     ]
 
 
@@ -143,9 +143,9 @@ async def start(request: Request) -> JSONResponse:
             status_code=200,
             content={"status": "UP", "message": "Agente iniciado"},
         )
-    except AgentError as e:
+    except AgentError as exc:
         logger.exception("Error al iniciar el agente")
-        raise HTTPException(status_code=503, detail=str(e)) from e
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.post("/stop")

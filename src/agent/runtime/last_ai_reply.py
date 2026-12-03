@@ -76,5 +76,5 @@ class ReplyExtractor:
             parts = [
                 content.get("text", content) if isinstance(content, dict) else str(content) for content in msg.content
             ]
-            return " ".join(str(p) for p in parts if p)
+            return " ".join(str(part) for part in parts if part)
         return str(msg.content)

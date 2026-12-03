@@ -270,7 +270,7 @@ class Settings(BaseSettings):
         raw = (self.cors_origins or "").strip()
         if not raw or raw == "*":
             return ["*"]
-        parts = [p.strip() for p in raw.split(",") if p.strip()]
+        parts = [part.strip() for part in raw.split(",") if part.strip()]
         return parts if parts else ["*"]
 
     def normalized_mcp_urls(self) -> list[str]:

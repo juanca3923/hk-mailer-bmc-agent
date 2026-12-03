@@ -108,7 +108,7 @@ class MemoryTools(ToolSet):
         return json.dumps(
             {
                 'chat_id': chat_id,
-                'messages': [MemorySerializer.chat_message(m) for m in messages],
+                'messages': [MemorySerializer.chat_message(message) for message in messages],
                 'total': len(messages),
             }
         )
@@ -143,7 +143,7 @@ class MemoryTools(ToolSet):
 
         return json.dumps(
             {
-                'runs': [MemorySerializer.run(r) for r in runs],
+                'runs': [MemorySerializer.run(run_row) for run_row in runs],
                 'total': len(runs),
             }
         )
@@ -173,7 +173,7 @@ class MemoryTools(ToolSet):
         return json.dumps(
             {
                 'run': MemorySerializer.run(run),
-                'events': [MemorySerializer.event(e) for e in events],
+                'events': [MemorySerializer.event(event) for event in events],
                 'total_events': len(events),
             }
         )

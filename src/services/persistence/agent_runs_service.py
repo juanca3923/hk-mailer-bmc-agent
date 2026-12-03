@@ -79,8 +79,12 @@ class AgentRunsService:
                 )
             )
             events = result.scalars().all()
-            total_input_tokens = sum(int(cast("int | str", e.payload.get("input_tokens") or 0)) for e in events)
-            total_output_tokens = sum(int(cast("int | str", e.payload.get("output_tokens") or 0)) for e in events)
+            total_input_tokens = sum(
+                int(cast("int | str", event.payload.get("input_tokens") or 0)) for event in events
+            )
+            total_output_tokens = sum(
+                int(cast("int | str", event.payload.get("output_tokens") or 0)) for event in events
+            )
             run.ended_at = now
             run.total_time = total_time_minutes
             run.status = status
@@ -172,7 +176,7 @@ class AgentRunsService:
             if run is None:
                 self.logger.debug("get_last_run_with_events: no runs")
                 return None
-            events = sorted(run.events, key=lambda e: e.ts)
+            events = sorted(run.events, key=lambda event: event.ts)
         self.logger.debug("get_last_run_with_events: id=%s events=%d", run.id, len(events))
         return run, events
 

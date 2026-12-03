@@ -54,7 +54,7 @@ def discover_skill_entries(root: Path | None = None) -> list[SkillCatalogEntry]:
             continue
         by_stem[stem] = entry_from_file(stem, skill_md)
 
-    return [by_stem[k] for k in sorted(by_stem)]
+    return [by_stem[stem] for stem in sorted(by_stem)]
 
 
 def format_skills_xml_block(entries: list[SkillCatalogEntry]) -> str:

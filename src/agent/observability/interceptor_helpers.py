@@ -269,7 +269,8 @@ class InterceptorHelpers:
 
     def extract_usage_tokens(self, response: LLMResult) -> tuple[int, int]:
         """Extrae input_tokens y output_tokens del LLMResult (Ollama: prompt_eval_count/eval_count)."""
-        inp, out = 0, 0
+        inp = 0
+        out = 0
         if not getattr(response, "generations", None):
             return inp, out
         for gen_list in response.generations:

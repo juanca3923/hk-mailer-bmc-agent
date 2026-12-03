@@ -41,7 +41,7 @@ def _is_cancel_scope_task_error(exc: BaseException) -> bool:
     if isinstance(exc, RuntimeError) and "exit cancel scope" in str(exc).lower():
         return True
     if isinstance(exc, BaseExceptionGroup):
-        return any(_is_cancel_scope_task_error(e) for e in exc.exceptions)
+        return any(_is_cancel_scope_task_error(inner) for inner in exc.exceptions)
     return False
 
 
@@ -57,11 +57,11 @@ async def stop_agent(fast_app: FastAPI) -> None:
     if stack is not None:
         try:
             await stack.aclose()
-        except (RuntimeError, BaseExceptionGroup) as e:
-            if _is_cancel_scope_task_error(e):
+        except (RuntimeError, BaseExceptionGroup) as exc:
+            if _is_cancel_scope_task_error(exc):
                 logger.warning(
                     "Cierre del agente desde otra tarea (MCP/anyio): %s. Agente ya DOWN.",
-                    e,
+                    exc,
                 )
             else:
                 raise
