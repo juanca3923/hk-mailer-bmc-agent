@@ -8,9 +8,12 @@ import pytest
 
 from commons.bmc.multipart_builder import HttpxMultipartParts
 from config.bmc_settings import BmcSettings
+from constants.bmc.tickets import LOOKUP_FETCH_LIMIT
 from exception.mcp import MCPClientError
 from services.bmc.api_client import BmcClient
 from services.bmc.connection_manager import BmcConnectionManager
+from services.bmc.ticket_notes import search_ticket_notes
+from type_defs.enums.bmc import TicketType
 
 PATH = '/api/arsys/v1/entry/FORM'
 TWO_CALLS = 2
@@ -142,3 +145,36 @@ async def test_multipart_drops_the_json_content_type_so_httpx_sets_the_boundary(
 
     assert response.status_code == httpx.codes.CREATED
     assert seen[0].headers['content-type'].startswith('multipart/form-data; boundary=')
+
+
+@pytest.mark.parametrize(
+    ('ticket_type', 'form', 'link_field'),
+    [
+        (TicketType.INCIDENT, 'HPD%3AWorkLog', 'Incident Number'),
+        (TicketType.WORK_ORDER, 'WOI%3AWorkInfo', 'Work Order ID'),
+    ],
+)
+async def test_ticket_notes_ask_only_public_general_notes_newest_first(
+    monkeypatch: pytest.MonkeyPatch, refreshes: Refreshes, ticket_type: TicketType, form: str, link_field: str
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={'entries': [{'values': {'Detailed Description': 'hola'}}]})
+
+    client = make_client(monkeypatch, refreshes, handler)
+
+    result = await search_ticket_notes(client, BmcSettings(), ticket_type, 'X"1')
+
+    assert result.entries[0].values.get_str('Detailed Description') == 'hola'
+    assert form in seen[0].url.raw_path.decode()
+    params = seen[0].url.params
+    assert params['q'] == (
+        f'\'{link_field}\'="X\\"1" AND \'View Access\'="Public" AND \'Secure Work Log\'="No" '
+        'AND \'Work Log Type\'="General Information"'
+    )
+    assert params['sort'] == 'Submit Date.desc'
+    assert params['limit'] == str(LOOKUP_FETCH_LIMIT)
+    assert 'Detailed Description' in params['fields']
+    assert 'Work Log Submitter' in params['fields']

@@ -1,4 +1,4 @@
-"""Closed sets of BMC values: reasons why a file of the shared folder is not uploaded."""
+"""Closed sets of BMC values: ticket kinds and reasons why a file of the shared folder is not uploaded."""
 
 from enum import StrEnum
 
@@ -12,3 +12,10 @@ class StagedSkipReason(StrEnum):
     NOT_ALLOWED = 'not_allowed'
     INVALID_TYPE = 'invalid_type'
     DISCARDED = 'discarded'
+
+
+class TicketType(StrEnum):
+    """Kind of BMC ticket, told apart by its number prefix."""
+
+    INCIDENT = 'incident'
+    WORK_ORDER = 'work_order'

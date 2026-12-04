@@ -81,7 +81,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
 
 - **`type_defs/`** — tipos, sin lógica: `models/` (TypedDict, dataclasses y modelos Pydantic de BMC por dominio), `enums/` (conjuntos cerrados: `StrEnum`), `ports/` (contratos `Protocol`) y `http/` (modelos Pydantic de la API).
   - **`type_defs/enums/`** — Conjuntos cerrados de valores.
-    - `bmc.py`: Conjuntos cerrados de valores de BMC: motivos por los que no se sube un archivo de la carpeta compartida.
+    - `bmc.py`: Conjuntos cerrados de valores de BMC: tipos de ticket y motivos por los que no se sube un archivo de la carpeta compartida.
     - `bmc_status.py`: BMC ticket status enumerations (selection values sent as ``Status`` in AR API).
     - `domain_literals.py`: Literales compartidos para estados de runs, mensajes y roles (sin duplicar uniones).
     - `event_types.py`: Valores de ``event_type`` para trazas (callbacks → ``agent_events``).
@@ -90,6 +90,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `people.py`: Pydantic schemas for the sender verification endpoint.
     - `runs.py`: Schemas para endpoints de runs y estadísticas.
     - `status.py`: Schemas Pydantic para el estado del agente.
+    - `tickets.py`: Pydantic schemas for the ticket lookup endpoint.
   - **`type_defs/models/a2a/`** — Modelos del protocolo A2A.
     - `a2a.py`: Tipos de dominio para el cliente A2A (peers remotos).
     - `a2a_protocol.py`: Tipos estructurados para JSON-RPC A2A (inbound AgentForge y outbound hacia peers).
@@ -110,6 +111,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `outputs.py`: Output models returned by MCP tools.
     - `person.py`: Resultados de buscar a una persona en CTM:People.
     - `staged_outcome.py`: Resultado acumulado de subir los archivos de una carpeta compartida.
+    - `ticket_lookup.py`: Result of looking a ticket up for another service: status, closure and public notes, no people.
     - `ticket_state.py`: Campos de un ticket leídos de una búsqueda para las guardas de escritura.
   - **`type_defs/models/common/`** — Modelos genéricos compartidos.
     - `json_types.py`: Alias de tipos para estructuras JSON arbitrarias.
@@ -129,6 +131,8 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `messages.py`: Mensajes de error para el usuario de las herramientas de BMC.
     - `staged.py`: Constantes de los archivos de adjuntos de la carpeta compartida.
     - `tickets.py`: Estados, valores por defecto y límites de incidentes y órdenes de trabajo.
+  - **`constants/text/`** — Constantes de texto: marcadores y patrones para ocultar datos personales.
+    - `masking.py`: Placeholders and patterns used to hide personal data in free text.
 - **`exception/`** — excepciones de dominio (`AgentError`, `ToolAgentError`, errores del cliente BMC/MCP).
   - `exceptions.py`: Jerarquía de excepciones del agente IA.
   - `mcp.py`: MCP-related exceptions with actionable error messages.
@@ -143,6 +147,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `ticket_guards.py`: Pure business-rule guards for ticket write operations (status and ownership).
     - `toon_encoder.py`: TOON encoding for token-efficient tool responses.
   - **`commons/text/`** — Utilidades de texto puras.
+    - `masking.py`: Pure helpers that hide personal data before it is written to logs or returned to another service.
     - `utils.py`: Utilidades generales del proyecto.
 - **`config/`** — configuración (`Settings`, `BmcSettings`), logger y catálogo de skills.
   - `bmc_settings.py`: BMC configuration via Pydantic Settings.
@@ -163,6 +168,8 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `incident_operations.py`: Incident write operations shared by agent tools.
     - `person_lookup.py`: Resolve a ticket reporter's real identity (First/Last Name) via BMC's CTM:People.
     - `staged_files.py`: Attach to a BMC ticket the files another agent staged in the shared folder.
+    - `ticket_lookup.py`: Look a ticket up for another service: only status, closure and public notes, never people.
+    - `ticket_notes.py`: Read the notes of a ticket that a requester may see (public, not secure, general information).
     - `tool_handler.py`: Base helpers for MCP tool handlers.
     - `work_order_operations.py`: Work order write operations shared by agent tools.
   - **`services/persistence/`** — Servicios de persistencia en Postgres (chats, runs, eventos y memoria).
@@ -211,6 +218,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
   - **`http_api/routers/`** — Routers FastAPI agrupados por dominio.
     - `people_routes.py`: Sender verification: lets another service check that an email belongs to an enabled BMC person.
     - `rest_routes.py`: Rutas REST principales: estado, chat, consultas y ciclo de vida del agente.
+    - `tickets_routes.py`: Ticket lookup: lets another service ask the state of a ticket by its number and requester email.
 
 ## Modelo de datos
 

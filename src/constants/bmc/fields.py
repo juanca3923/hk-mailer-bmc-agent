@@ -99,3 +99,58 @@ AR_Z1D_ACTION_FIELD_WORK_INFO: Final[str] = "z1D Action"
 
 # A work log entry (``WOI:WorkInfo`` / ``HPD:WorkLog``) holds up to three attachments, one per field.
 WORK_LOG_ATTACHMENT_FIELDS: Final[tuple[str, ...]] = ("z2AF Work Log01", "z2AF Work Log02", "z2AF Work Log03")
+
+
+# Fields the lookup for another service reads from a ticket (names checked against BMC QA on 2026-12-04).
+AR_FIELD_INCIDENT_STATUS_REASON: Final[str] = "Status_Reason"
+
+
+AR_FIELD_WORK_ORDER_STATUS_REASON: Final[str] = "Status Reason"
+
+
+AR_FIELD_INCIDENT_RESOLUTION: Final[str] = "Resolution"
+
+
+AR_FIELD_WORK_ORDER_RESOLUTION: Final[str] = "Resolution_wo"
+
+
+# Name parts of the people on a ticket; the lookup masks them in the notes it returns.
+AR_FIELDS_INCIDENT_PERSON_NAMES: Final[tuple[str, ...]] = (
+    "First Name",
+    "Last Name",
+    "Direct Contact First Name",
+    "Direct Contact Last Name",
+    "Assignee",
+)
+
+
+AR_FIELDS_WORK_ORDER_PERSON_NAMES: Final[tuple[str, ...]] = (
+    "First Name",
+    "Last Name",
+    "Customer First Name",
+    "Customer Middle Name",
+    "Customer Last Name",
+)
+
+
+# Work log (note) fields, the same names in ``HPD:WorkLog`` and ``WOI:WorkInfo``; each form links to its ticket
+# through its own number field.
+AR_FIELD_WORK_LOG_TEXT: Final[str] = "Detailed Description"
+
+
+AR_FIELD_WORK_LOG_VIEW_ACCESS: Final[str] = "View Access"
+
+
+AR_FIELD_WORK_LOG_SECURE: Final[str] = "Secure Work Log"
+
+
+AR_FIELD_WORK_LOG_TYPE: Final[str] = "Work Log Type"
+
+
+AR_FIELD_WORK_LOG_SUBMIT_DATE: Final[str] = "Submit Date"
+
+
+AR_FIELD_WORK_LOG_SUBMITTER: Final[str] = "Submitter"
+
+
+AR_FIELD_WORK_LOG_AUTHOR_NAME: Final[str] = "Work Log Submitter"

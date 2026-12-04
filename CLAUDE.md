@@ -182,7 +182,7 @@ Copy `.env.example` to `.env` and fill in the required values.
 | `BMC_MAX_ATTACHMENT_BYTES` | `10485760` | Max attachment size (10 MiB) |
 | `BMC_ATTACHMENT_BASE_DIR` | (none) | Only folder files can be attached from; unset disables attachments (path traversal/symlinks are rejected) |
 | `TICKET_FILES_ALLOWED_EXTENSIONS` | `pdf,png,jpg,jpeg,gif,bmp,doc,docx,xls,xlsx,csv,txt` | Extensions a ticket attachment may have; **the same variable and values as the mailer** (defense in depth: a disallowed file is skipped and listed in the ticket note). Case, spaces and a leading dot are ignored; the original email (`.eml`) is always allowed |
-| `BMC_VERIFY_API_KEY` | (none) | Shared key (`X-API-Key`) for `POST /people/verify`; unset keeps the endpoint closed (503) |
+| `BMC_VERIFY_API_KEY` | (none) | Shared key (`X-API-Key`) for `POST /people/verify` and `POST /tickets/lookup`; unset keeps both endpoints closed (503) |
 
 ### Business defaults — BMC tickets
 
@@ -330,6 +330,8 @@ Same endpoints as agent_forge. Key routes:
 | `POST` | `/stop` | Stop agent (HTTP mode) |
 | `GET` | `/.well-known/agent-card.json` | A2A Agent Card |
 | `POST` | `/a2a` | A2A inbound (JSON-RPC) |
+| `POST` | `/people/verify` | Does an email exist and is it enabled in `CTM:People` (`X-API-Key`) |
+| `POST` | `/tickets/lookup` | Status, closure and last public notes of a ticket by number + requester email (`X-API-Key`); anything that cannot be shown is exactly `{"found": false}`, never a person's name; see README |
 
 ---
 

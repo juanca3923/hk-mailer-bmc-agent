@@ -5,6 +5,16 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 
 ---
 
+## 2026-12-04 — feature: `POST /tickets/lookup` para que el mailer consulte el estado de un ticket
+
+- **Qué**: endpoint nuevo (sin LLM, misma clave `X-API-Key` = `BMC_VERIFY_API_KEY` que `/people/verify`). Recibe `{ticket_number, requester_email}` y, si el ticket existe y el correo coincide con el solicitante (`Internet E-mail` en incidentes, `Customer Internet E-mail` en órdenes de trabajo), devuelve `found`, `ticket_number`, `ticket_type`, `status` (inglés, como BMC), `closure_code`, `resolution`, `customer_email` y `public_notes` (≤10). Contrato acordado con `backend-agent` (mailer).
+- **Privacidad**: número inválido, ticket inexistente y otro solicitante dan exactamente `{"found": false}` y tardan igual (mínimo `LOOKUP_MIN_SECONDS`=1,5 s). Nunca se devuelve un nombre de persona. `closure_code`/`resolution` solo con el ticket resuelto o cerrado. Las notas son las **públicas, no seguras y `General Information`** (así quedan fuera las automáticas de BMC, p. ej. `Assignment Change`), sin las del propio agente (usuario de servicio o textos `Rest API:` / `Archivos del correo adjuntos`), en una línea y ≤500 caracteres. En notas y resolución se enmascaran correos, teléfonos y los nombres que BMC da para ese ticket (solicitante, contacto, asignado y autores de las notas). **Límite conocido**: un nombre desconocido escrito en texto libre no se detecta (haría falta reconocimiento de entidades); el último nivel queda en la instrucción del LLM del mailer. El log enmascara el correo y el número.
+- **Código**: `http_api/routers/tickets_routes.py`, `services/bmc/ticket_lookup.py` y `ticket_notes.py` (consulta a `HPD:WorkLog` / `WOI:WorkInfo` con `sort=Submit Date.desc`), `commons/text/masking.py` (+ `constants/text/masking.py`), `TicketType` (`type_defs/enums/bmc.py`).
+- **Verificado en QA** (2026-12-04): incidentes y órdenes de trabajo abiertos, resueltos y cerrados; correo ajeno, ticket inexistente y número inválido dan el mismo `{"found": false}` en 1,5 s; sin clave, `401`. Nombres de campo comprobados contra los formularios reales.
+- **Aparte**: `require_verify_key` ya no menciona `people/verify` en sus mensajes de log (lo comparten ambas rutas).
+
+---
+
 ## 2026-12-03 — refactor: el código cumple los límites del estándar (5 parámetros, 15 variables locales)
 
 - **Qué**: `.pylintrc` (`max-args` 9→5, `max-locals` 20→15) y `ruff.toml` (`max-args` 9→5) alineados con `.claude/rules/estandar-python.md`. Ya no hay funciones por encima de los límites salvo cuatro tools de BMC y dos callbacks de LangChain, con `disable-next` solo en sus líneas y su motivo (contrato con BMC y con el LLM) en `docs/LINT_EXCEPTIONS.md`; se eliminaron los `disable` de módulo de `bmc_work_order_tools.py` y `bmc_incident_tools.py`, que ocultaban además `add_attachment` (6 parámetros).

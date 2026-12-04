@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from typing import Final
 
+from constants.bmc.fields import (
+    AR_FIELD_INCIDENT_REPORTER_EMAIL,
+    AR_FIELD_INCIDENT_RESOLUTION,
+    AR_FIELD_INCIDENT_STATUS_REASON,
+    AR_FIELD_WO_CUSTOMER_EMAIL,
+    AR_FIELD_WORK_ORDER_RESOLUTION,
+    AR_FIELD_WORK_ORDER_STATUS_REASON,
+    AR_FIELDS_INCIDENT_PERSON_NAMES,
+    AR_FIELDS_WORK_ORDER_PERSON_NAMES,
+)
+from type_defs.enums.bmc import TicketType
 from type_defs.enums.bmc_status import IncidentStatus, WorkOrderStatus
+from type_defs.models.bmc.ticket_lookup import TicketLookupFields
 
 MAX_TICKETS_BY_EMAIL_RESULTS: Final[int] = 30
 
@@ -88,3 +101,56 @@ DEFAULT_INCIDENT_CATEGORIZATION_FALLBACK_NOTE: Final[str] = (
     "Rest API: BMC no completó la categoría operacional al crear el incidente. "
     "Se aplicó por defecto Administracion de TI > Seguridad."
 )
+
+
+# A ticket number is ``INC`` (incident) or ``WO`` (work order) followed by digits; ``prefix`` tells the kind.
+TICKET_NUMBER_PATTERN: Final[re.Pattern[str]] = re.compile(r'^(?P<prefix>WO|INC)(?P<digits>\d{1,20})$')
+
+
+# What the lookup for another service returns at most (see ``services.bmc.ticket_lookup``).
+LOOKUP_MAX_NOTES: Final[int] = 10
+
+
+LOOKUP_NOTE_MAX_CHARS: Final[int] = 500
+
+
+LOOKUP_RESOLUTION_MAX_CHARS: Final[int] = 500
+
+
+# Notes asked to BMC (newest first) before the agent's own and the empty ones are dropped.
+LOOKUP_FETCH_LIMIT: Final[int] = 50
+
+
+# Every lookup answer takes at least this long, so "not found" and "found" cannot be told apart by timing.
+LOOKUP_MIN_SECONDS: Final[float] = 1.5
+
+
+# Notes that start like this were written by this agent (or by the mailer through it), not by the help desk.
+OWN_NOTE_PREFIXES: Final[tuple[str, ...]] = (
+    'Rest API:',
+    'Archivos del correo adjuntos',
+)
+
+
+INCIDENT_CLOSED_STATUSES: Final[frozenset[str]] = frozenset({IncidentStatus.RESOLVED, IncidentStatus.CLOSED})
+
+
+WORK_ORDER_CLOSED_STATUSES: Final[frozenset[str]] = frozenset({WorkOrderStatus.COMPLETED, WorkOrderStatus.CLOSED})
+
+
+LOOKUP_FIELDS_BY_TYPE: Final[dict[TicketType, TicketLookupFields]] = {
+    TicketType.INCIDENT: TicketLookupFields(
+        email=AR_FIELD_INCIDENT_REPORTER_EMAIL,
+        status_reason=AR_FIELD_INCIDENT_STATUS_REASON,
+        resolution=AR_FIELD_INCIDENT_RESOLUTION,
+        person_names=AR_FIELDS_INCIDENT_PERSON_NAMES,
+        closed_statuses=INCIDENT_CLOSED_STATUSES,
+    ),
+    TicketType.WORK_ORDER: TicketLookupFields(
+        email=AR_FIELD_WO_CUSTOMER_EMAIL,
+        status_reason=AR_FIELD_WORK_ORDER_STATUS_REASON,
+        resolution=AR_FIELD_WORK_ORDER_RESOLUTION,
+        person_names=AR_FIELDS_WORK_ORDER_PERSON_NAMES,
+        closed_statuses=WORK_ORDER_CLOSED_STATUSES,
+    ),
+}
