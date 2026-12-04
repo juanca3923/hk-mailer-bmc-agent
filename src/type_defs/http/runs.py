@@ -1,4 +1,4 @@
-"""Schemas para endpoints de runs y estadísticas."""
+"""Schemas for the runs and statistics endpoints."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class RunTokensSummary(BaseModel):
 
 
 class StatsResponse(BaseModel):
-    """Estadísticas agregadas de runs: tokens y tiempo."""
+    """Aggregated run statistics: tokens and time."""
 
     total_runs: int
     total_input_tokens: int

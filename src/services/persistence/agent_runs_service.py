@@ -96,7 +96,7 @@ class AgentRunsService:
         self.logger.debug("_finish: id=%s status=%s", agent_run_id, status)
 
     async def finish_run_success(self, *, agent_run_id: UUID, final_reply: str) -> None:
-        """Marca el run como completado con respuesta final."""
+        """Mark the run as completed with its final reply."""
         await self._finish(
             agent_run_id=agent_run_id,
             status=RUN_STATUS_SUCCESS,
@@ -105,7 +105,7 @@ class AgentRunsService:
         )
 
     async def finish_run_cancelled(self, *, agent_run_id: UUID) -> None:
-        """Marca el run como cancelado."""
+        """Mark the run as cancelled."""
         await self._finish(
             agent_run_id=agent_run_id,
             status=RUN_STATUS_CANCELLED,

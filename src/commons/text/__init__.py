@@ -1,1 +1,1 @@
-"""Utilidades de texto puras."""
+"""Pure text utilities."""

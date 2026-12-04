@@ -1,4 +1,4 @@
-"""Agregaciones y estadísticas sobre ejecuciones del agente (solo lectura)."""
+"""Aggregations and statistics over agent runs (read-only)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from database.models import AgentRun
 
 
 class AgentRunsStatsService:
-    """Consultas agregadas sobre ``agent_runs`` (tokens, tiempos)."""
+    """Aggregated queries over ``agent_runs`` (tokens, times)."""
 
     def __init__(self) -> None:
         self.logger = get_logger()

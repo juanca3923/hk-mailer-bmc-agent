@@ -37,7 +37,7 @@ def a2a_preflight_failure(
     req: A2AInboundMessageSendRequest,
     graph: object,
 ) -> A2AInboundRpcFailure | None:
-    """Primer fallo entre grafo, apagado o agente ocupado; None si el turno puede ejecutarse."""
+    """First failure among graph, shutdown or busy agent; None when the turn can run."""
     failure = proc.failure_graph_unavailable(graph, req.req_id)
     if failure is None:
         failure = proc.failure_shutdown_requested(agent_state.shutdown_requested, req.req_id)
@@ -62,7 +62,7 @@ def a2a_message_send_ready(
 
 @router.get("/.well-known/agent-card.json")
 async def agent_card(request: Request, assistant_id: str) -> JSONResponse:
-    """Agent Card para descubrimiento (patrón alineado con Agent Server)."""
+    """Agent Card for discovery (pattern aligned with Agent Server)."""
     settings = Settings.load()
     if not assistant_id.strip():
         raise HTTPException(status_code=400, detail="Falta query assistant_id")
@@ -78,7 +78,7 @@ async def a2a_jsonrpc(
     assistant_id: str,
     request: Request,
 ) -> JSONResponse:
-    """JSON-RPC 2.0; método soportado: ``message/send``."""
+    """JSON-RPC 2.0; supported method: ``message/send``."""
     settings = Settings.load()
     if assistant_id != settings.effective_a2a_assistant_id:
         raise HTTPException(status_code=404, detail="assistant_id desconocido")

@@ -1,4 +1,4 @@
-"""Jerarquía de excepciones del agente IA."""
+"""Exception hierarchy of the AI agent."""
 
 from __future__ import annotations
 

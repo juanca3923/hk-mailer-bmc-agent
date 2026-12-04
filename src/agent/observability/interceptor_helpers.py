@@ -20,7 +20,7 @@ class InterceptorHelpers:
     """
 
     # ------------------------------------------------------------------
-    # Constantes de truncado
+    # Truncation constants
     # ------------------------------------------------------------------
 
     RESULT_TRUNCATE_CHARS: int = 2000
@@ -180,7 +180,7 @@ class InterceptorHelpers:
 
     @staticmethod
     def iter_llm_result_ai_messages(response: LLMResult) -> Iterator[BaseMessage]:
-        """Recorre cada AIMessage dentro de LLMResult.generations."""
+        """Iterate over every AIMessage inside LLMResult.generations."""
         for gen_list in response.generations:
             for gen in gen_list:
                 msg: BaseMessage | None = getattr(gen, "message", None)
@@ -188,7 +188,7 @@ class InterceptorHelpers:
                     yield msg
 
     def llm_message_is_effectively_empty(self, msg: BaseMessage) -> bool:
-        """True si el mensaje no tiene texto, tool_calls ni reasoning_content."""
+        """True when the message has no text, tool_calls or reasoning_content."""
         if self.llm_message_body_text(getattr(msg, "content", None) or "") or getattr(msg, "tool_calls", []):
             return False
         add_kw = getattr(msg, "additional_kwargs", {})
@@ -273,7 +273,7 @@ class InterceptorHelpers:
         return repr(preview) if preview else "None"
 
     def extract_usage_tokens(self, response: LLMResult) -> tuple[int, int]:
-        """Extrae input_tokens y output_tokens del LLMResult (Ollama: prompt_eval_count/eval_count)."""
+        """Extract input_tokens and output_tokens from the LLMResult (Ollama: prompt_eval_count/eval_count)."""
         inp = 0
         out = 0
         if not getattr(response, "generations", None):

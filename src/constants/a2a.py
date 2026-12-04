@@ -1,4 +1,4 @@
-"""Constantes del protocolo A2A (JSON-RPC inbound y rutas HTTP relativas)."""
+"""Constants of the A2A protocol (inbound JSON-RPC and relative HTTP paths)."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ WELL_KNOWN_AGENT_CARD_PATH = "/.well-known/agent-card.json"
 
 
 def well_known_agent_card_url(base_url: str) -> str:
-    """URL absoluta para GET Agent Card (sin query ``assistant_id``)."""
+    """Absolute URL for GET Agent Card (without the ``assistant_id`` query)."""
     return f"{base_url.rstrip('/')}{WELL_KNOWN_AGENT_CARD_PATH}"
 
 

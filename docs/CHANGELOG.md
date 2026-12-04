@@ -12,6 +12,7 @@ obvio desde el código; el detalle línea por línea sigue en `git log -- docs/C
 - **Código**: `http_api/routers/tickets_routes.py`, `services/bmc/ticket_lookup.py` y `ticket_notes.py` (consulta a `HPD:WorkLog` / `WOI:WorkInfo` con `sort=Submit Date.desc`), `commons/text/masking.py` (+ `constants/text/masking.py`), `TicketType` (`type_defs/enums/bmc.py`).
 - **Verificado en QA** (2026-12-04): incidentes y órdenes de trabajo abiertos, resueltos y cerrados; correo ajeno, ticket inexistente y número inválido dan el mismo `{"found": false}` en 1,5 s; sin clave, `401`. Nombres de campo comprobados contra los formularios reales.
 - **Aparte**: `require_verify_key` ya no menciona `people/verify` en sus mensajes de log (lo comparten ambas rutas).
+- **Segunda pasada de traducción** (sin cambio de lógica): 58 módulos más con docstrings y comentarios al inglés. La primera pasada solo detectaba textos con tres o más palabras vacías y dejó los docstrings cortos (`Crea y persiste un nuevo chat.`, `Respuesta de GET /status.`…); esta vez se revisaron todos con un detector más amplio y a mano. Los textos que ve el usuario o el LLM (mensajes de error, skills, prompts) siguen en español a propósito.
 
 ---
 

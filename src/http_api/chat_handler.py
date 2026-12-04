@@ -1,4 +1,4 @@
-"""Helpers del endpoint HTTP de chat."""
+"""Helpers of the HTTP chat endpoint."""
 
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ logger = get_logger()
 
 
 class ChatHandler:
-    """Agrupa los helpers internos del endpoint POST /chat."""
+    """Group the internal helpers of the POST /chat endpoint."""
 
     @staticmethod
     async def run_registered_turn(fast_app: FastAPI, body: ChatRequest, graph: object) -> ChatResponse:
-        """POST /chat: reserva turno, ejecuta en tarea registrada y restaura estado al terminar."""
+        """POST /chat: reserve the turn, run it in a registered task and restore the state when done."""
         async with http_turn_claim_and_restore_after_task():
             chat_tasks: set[asyncio.Task[object]] = getattr(fast_app.state, "chat_tasks", set())
             task: asyncio.Task[ChatResponse] = asyncio.create_task(ChatHandler.execute(body, graph))
@@ -38,7 +38,7 @@ class ChatHandler:
 
     @staticmethod
     def get_graph_or_raise(fast_app: FastAPI) -> object:
-        """Retorna el grafo del agente o lanza HTTPException 503 si no está disponible."""
+        """Return the agent graph or raise HTTPException 503 when it is not available."""
         graph = getattr(fast_app.state, "graph", None)
         if graph is None:
             raise HTTPException(status_code=503, detail="Agente no disponible")

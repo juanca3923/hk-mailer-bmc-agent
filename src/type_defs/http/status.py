@@ -10,6 +10,6 @@ StatusAgent = Literal["DOWN", "UP", "DOING_TASK"]
 
 
 class StatusResponse(BaseModel):
-    """Respuesta de GET /status."""
+    """Response of GET /status."""
 
     status: str

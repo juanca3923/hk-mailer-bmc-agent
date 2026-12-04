@@ -52,11 +52,11 @@ logger = get_logger()
 
 
 class MessageConverter:
-    """Convierte mensajes de la BD a objetos LangChain y viceversa."""
+    """Convert DB messages to LangChain objects and back."""
 
     @staticmethod
     def to_langchain(db_messages: list[ChatMessage]) -> list[BaseMessage]:
-        """Convierte ChatMessage de BD a HumanMessage / AIMessage de LangChain."""
+        """Convert a DB ChatMessage to a LangChain HumanMessage / AIMessage."""
         result: list[BaseMessage] = []
         for msg in db_messages:
             if msg.role == ROLE_USER:
@@ -129,7 +129,7 @@ class AgentRunner:
 
     @staticmethod
     async def finish_turn_success(*, ctx: TurnContext, reply: str) -> AgentTurnResult:
-        """Persiste el resultado exitoso del turno y retorna AgentTurnResult."""
+        """Persist the successful turn result and return AgentTurnResult."""
         chat_svc = get_chat_service()
         runs_svc = get_agent_runs_service()
 
@@ -151,7 +151,7 @@ class AgentRunner:
         return AgentTurnResult(reply=reply, chat_id=ctx.chat_id, run_id=ctx.run_id, status="success")
 
     async def finish_turn_cancelled(self, *, ctx: TurnContext) -> AgentTurnResult:
-        """Persiste la cancelación del turno y retorna AgentTurnResult."""
+        """Persist the turn cancellation and return AgentTurnResult."""
         chat_svc = get_chat_service()
         runs_svc = get_agent_runs_service()
 
@@ -183,7 +183,7 @@ class AgentRunner:
         error_detail: str,
         error_kind: ErrorKind = None,
     ) -> AgentTurnResult:
-        """Persiste el error del turno y retorna AgentTurnResult."""
+        """Persist the turn error and return AgentTurnResult."""
         chat_svc = get_chat_service()
         runs_svc = get_agent_runs_service()
 
@@ -215,7 +215,7 @@ class AgentRunner:
     async def finish_turn_unexpected(
         self, *, ctx: TurnContext, exc: BaseException, settings: Settings
     ) -> AgentTurnResult:
-        """Clasifica un fallo inesperado (proveedor LLM o funcional), lo registra y lo persiste como error del turno."""
+        """Classify an unexpected failure (LLM provider or functional), log it and persist it as the turn error."""
         error_kind: ErrorKind = "llm_provider" if self.is_llm_provider_error(exc) else "functional"
         if error_kind == "llm_provider":
             self.log_llm_provider_error(ctx, exc, settings)
@@ -442,5 +442,5 @@ class AgentRunner:
 
 @lru_cache(maxsize=1)
 def get_agent_runner() -> AgentRunner:
-    """Singleton de AgentRunner."""
+    """Singleton of AgentRunner."""
     return AgentRunner()

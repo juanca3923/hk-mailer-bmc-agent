@@ -1,1 +1,1 @@
-"""Conjuntos cerrados de valores."""
+"""Closed sets of values."""

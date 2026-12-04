@@ -1,1 +1,1 @@
-"""Contratos (Protocol) entre capas."""
+"""Contracts (Protocol) between layers."""

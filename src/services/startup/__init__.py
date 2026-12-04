@@ -1,1 +1,1 @@
-"""Autochequeos de arranque."""
+"""Startup self-checks."""

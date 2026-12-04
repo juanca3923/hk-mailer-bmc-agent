@@ -20,7 +20,7 @@ class JsonRpcErrorData(TypedDict):
 
 
 class JsonRpcErrorEnvelope(TypedDict):
-    """Envío JSON-RPC de error."""
+    """JSON-RPC error envelope."""
 
     jsonrpc: Literal["2.0"]
     id: JsonRpcId
@@ -28,14 +28,14 @@ class JsonRpcErrorEnvelope(TypedDict):
 
 
 class AgentCardCapabilities(TypedDict):
-    """``capabilities`` en Agent Card (inbound)."""
+    """``capabilities`` in the Agent Card (inbound)."""
 
     streaming: bool
     pushNotifications: bool
 
 
 class AgentForgeAgentCard(TypedDict):
-    """Agent Card devuelto por este servidor (inbound)."""
+    """Agent Card returned by this server (inbound)."""
 
     name: str
     description: str
@@ -49,14 +49,14 @@ class AgentForgeAgentCard(TypedDict):
 
 
 class A2ATextContentPart(TypedDict):
-    """``parts`` en ``message/send`` hacia un peer remoto."""
+    """``parts`` in ``message/send`` toward a remote peer."""
 
     kind: Literal["text"]
     text: str
 
 
 class A2AOutboundUserMessageBase(TypedDict):
-    """Campos obligatorios de ``params.message`` (outbound)."""
+    """Required fields of ``params.message`` (outbound)."""
 
     role: Literal["user"]
     parts: list[A2ATextContentPart]
@@ -64,19 +64,19 @@ class A2AOutboundUserMessageBase(TypedDict):
 
 
 class A2AOutboundUserMessage(A2AOutboundUserMessageBase, total=False):
-    """``params.message`` en ``message/send`` hacia un peer remoto."""
+    """``params.message`` in ``message/send`` toward a remote peer."""
 
     contextId: str
 
 
 class A2AJsonRpcMessageSendParams(TypedDict):
-    """``params`` en ``message/send`` hacia un peer remoto."""
+    """``params`` in ``message/send`` toward a remote peer."""
 
     message: A2AOutboundUserMessage
 
 
 class A2AJsonRpcMessageSendEnvelope(TypedDict):
-    """Envío JSON-RPC ``message/send`` hacia un peer remoto."""
+    """JSON-RPC ``message/send`` envelope toward a remote peer."""
 
     jsonrpc: Literal["2.0"]
     id: str

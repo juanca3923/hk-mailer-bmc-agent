@@ -1,4 +1,4 @@
-"""Configuración de AgentForge."""
+"""AgentForge settings."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def skills_dir() -> Path:
 
 
 class Settings(BaseSettings):
-    """Configuración de AgentForge."""
+    """AgentForge settings."""
 
     model_config = SettingsConfigDict(env_file=None, extra="ignore")
 
@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     langfuse_prompt_label: str = Field(default="latest", alias="LANGFUSE_PROMPT_LABEL")
     langfuse_ssl_verify: bool = Field(default=True, alias="LANGFUSE_SSL_VERIFY")
 
-    # Lista separada por comas. Ej: "http://localhost:8001/mcp,http://localhost:9000/mcp"
+    # Comma-separated list. E.g.: "http://localhost:8001/mcp,http://localhost:9000/mcp"
     mcp_urls: str = Field(default="", alias="MCP_URLS")
 
     stream: bool = Field(default=False, alias="STREAM")
@@ -170,7 +170,7 @@ class Settings(BaseSettings):
         return by_provider.get(self.llm_provider, [])
 
     def _validate_provider_required_keys(self) -> None:
-        """Lanza ``ValueError`` si falta algún campo obligatorio del ``llm_provider`` activo."""
+        """Raise ``ValueError`` when a required field of the active ``llm_provider`` is missing."""
         for value, env_name in self._required_fields_for_provider():
             if not (value or "").strip():
                 msg = f"{env_name} es obligatorio cuando LLM_PROVIDER={self.llm_provider}"
@@ -178,18 +178,18 @@ class Settings(BaseSettings):
 
     @staticmethod
     def repo_root() -> Path:
-        """Raíz del repositorio (directorio que contiene ``system.promt.md`` y ``skills/``)."""
+        """Repository root (the directory containing ``system.promt.md`` and ``skills/``)."""
         return Path(__file__).resolve().parents[2]
 
     @classmethod
     def load(cls) -> "Settings":
-        """Carga la configuración desde el archivo .env."""
+        """Load the settings from the .env file."""
         load_dotenv(override=False)
         return cls()
 
     @property
     def effective_a2a_assistant_id(self) -> str:
-        """``A2A_ASSISTANT_ID`` explícito, o ``agent_slug`` si no se definió."""
+        """The explicit ``A2A_ASSISTANT_ID``, or ``agent_slug`` when it was not set."""
         explicit = (self.a2a_assistant_id or "").strip()
         return explicit if explicit else self.agent_slug
 
@@ -256,7 +256,7 @@ class Settings(BaseSettings):
                 raise ValueError(msg)
 
     def resolved_system_prompt_file(self) -> Path:
-        """Archivo principal del system prompt cuando no se usa ``SYSTEM_PROMPT``."""
+        """Main system prompt file when ``SYSTEM_PROMPT`` is not used."""
         raw = (self.system_prompt_path_env or "").strip()
         if raw:
             path = Path(raw)
@@ -266,7 +266,7 @@ class Settings(BaseSettings):
         return self.repo_root() / "system.promt.md"
 
     def normalized_cors_origins(self) -> list[str]:
-        """Orígenes permitidos para CORSMiddleware (coma‑separados o ``*``)."""
+        """Origins allowed for CORSMiddleware (comma-separated or ``*``)."""
         raw = (self.cors_origins or "").strip()
         if not raw or raw == "*":
             return ["*"]
@@ -274,7 +274,7 @@ class Settings(BaseSettings):
         return parts if parts else ["*"]
 
     def normalized_mcp_urls(self) -> list[str]:
-        """Normaliza las URLs MCP separadas por comas."""
+        """Normalize the comma-separated MCP URLs."""
         urls = [mcp.strip() for mcp in str(self.mcp_urls).split(",") if mcp.strip()]
         return list(dict.fromkeys(urls))
 

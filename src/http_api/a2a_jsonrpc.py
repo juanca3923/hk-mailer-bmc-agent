@@ -45,7 +45,7 @@ from type_defs.models.common.json_types import JsonDict
 
 
 class A2AInboundMessageSendProcessor:
-    """Parseo y validación estricta de ``message/send``; helpers pequeños y un orquestador."""
+    """Strict parsing and validation of ``message/send``: small helpers and one orchestrator."""
 
     __slots__ = ("_settings",)
 
@@ -54,14 +54,14 @@ class A2AInboundMessageSendProcessor:
 
     @property
     def settings(self) -> Settings:
-        """Configuración asociada (p. ej. Agent Card y extensiones del mismo endpoint)."""
+        """Associated configuration (e.g. Agent Card and extensions of the same endpoint)."""
         return self._settings
 
     def parse_message_send_from_raw(
         self,
         raw: bytes | None,
     ) -> A2AInboundMessageSendRequest | A2AInboundRpcFailure:
-        """Decodifica y valida el cuerpo hasta obtener texto de usuario y ``contextId`` opcional."""
+        """Decode and validate the body until the user text and the optional ``contextId`` are obtained."""
         body_or_fail = self._decode_body_or_failure(raw)
         if isinstance(body_or_fail, A2AInboundRpcFailure):
             return body_or_fail
@@ -141,7 +141,7 @@ class A2AInboundMessageSendProcessor:
         message_d: JsonDict,
         req_id: JsonRpcId,
     ) -> tuple[A2AInboundRpcFailure | None, str, UUID | None]:
-        """Valida ``parts``, texto de usuario y ``contextId`` opcional."""
+        """Validate ``parts``, the user text and the optional ``contextId``."""
         failure: A2AInboundRpcFailure | None = None
         user_text = ""
         chat_id: UUID | None = None
@@ -303,7 +303,7 @@ class A2AInboundMessageSendProcessor:
 
     @staticmethod
     def build_agent_forge_agent_card(base_url: str, settings: Settings) -> AgentForgeAgentCard:
-        """Agent Card local (mismo contrato que expone el GET inbound)."""
+        """Local Agent Card (same contract the inbound GET exposes)."""
         aid = settings.effective_a2a_assistant_id
         display = settings.effective_agent_display_name
         return {

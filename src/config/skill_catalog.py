@@ -1,4 +1,4 @@
-"""Catálogo y lectura segura de skills (guías Markdown bajo `skills/`)."""
+"""Catalog and safe reading of skills (Markdown guides under `skills/`)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ logger = get_logger()
 
 
 def discover_skill_entries(root: Path | None = None) -> list[SkillCatalogEntry]:
-    """Descubre skills bajo ``skills/*.md`` y ``skills/<dir>/SKILL.md``, ordenadas por stem."""
+    """Discover skills under ``skills/*.md`` and ``skills/<dir>/SKILL.md``, sorted by stem."""
 
     def entry_from_file(stem: str, path: Path) -> SkillCatalogEntry:
         text = path.read_text(encoding="utf-8")
@@ -58,7 +58,7 @@ def discover_skill_entries(root: Path | None = None) -> list[SkillCatalogEntry]:
 
 
 def format_skills_xml_block(entries: list[SkillCatalogEntry]) -> str:
-    """Formatea el bloque ``<skills>``; cadena vacía si no hay entradas."""
+    """Format the ``<skills>`` block; empty string when there are no entries."""
     if not entries:
         return ""
     lines = [f"{entry['stem']} => {entry['description']}" for entry in entries]
@@ -90,7 +90,7 @@ def read_skill_guide_json(
     root: Path | None = None,
     max_chars: int = DEFAULT_MAX_SKILL_CHARS,
 ) -> dict[str, object]:
-    """Lee una guía por stem: ``skills/<stem>.md`` o ``skills/<stem>/SKILL.md``."""
+    """Read a guide by stem: ``skills/<stem>.md`` or ``skills/<stem>/SKILL.md``."""
     root_resolved = (root or repo_skills_dir()).resolve()
     stem = validate_skill_stem(skill_name)
     if stem is None:
@@ -137,7 +137,7 @@ def read_skill_guide_json_str(
     root: Path | None = None,
     max_chars: int = DEFAULT_MAX_SKILL_CHARS,
 ) -> str:
-    """Serializa ``read_skill_guide_json`` a string JSON para la tool LangChain."""
+    """Serialize ``read_skill_guide_json`` to a JSON string for the LangChain tool."""
     return json.dumps(read_skill_guide_json(skill_name, root=root, max_chars=max_chars), ensure_ascii=False)
 
 

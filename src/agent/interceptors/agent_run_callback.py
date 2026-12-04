@@ -100,7 +100,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
             self._log_fn(event_type=event_type, agent_run_id=self.agent_run_id, payload=payload)
 
     # ------------------------------------------------------------------
-    # Callbacks de LLM
+    # LLM callbacks
     # ------------------------------------------------------------------
 
     # Signature imposed by LangChain's AsyncCallbackHandler; see docs/LINT_EXCEPTIONS.md.
@@ -198,7 +198,7 @@ class AgentRunCallbackHandler(AsyncCallbackHandler):
         await self._emit(EVENT_LLM_ERROR, payload)
 
     # ------------------------------------------------------------------
-    # Callbacks de tools
+    # Tool callbacks
     # ------------------------------------------------------------------
 
     # Signature imposed by LangChain's AsyncCallbackHandler; see docs/LINT_EXCEPTIONS.md.

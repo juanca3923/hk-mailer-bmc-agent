@@ -22,7 +22,7 @@ class DatabaseConfig:
 
     @staticmethod
     def url() -> str:
-        """URL de conexión async para SQLAlchemy (postgresql+asyncpg://)."""
+        """Async connection URL for SQLAlchemy (postgresql+asyncpg://)."""
         return _load_settings().database_url
 
     @staticmethod

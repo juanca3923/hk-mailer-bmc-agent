@@ -1,4 +1,4 @@
-"""CLI para AgentForge."""
+"""CLI for AgentForge."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class AgentCLI:
         str
             Sanitized user input safe to pass to the agent.
         """
-        raw_line = input(prompt)  # NOSONAR — sanitizado en sanitize_repl_user_input antes de devolver
+        raw_line = input(prompt)  # NOSONAR — sanitized in sanitize_repl_user_input before returning
         return AgentCLI.sanitize_repl_user_input(raw_line)
 
     def __init__(self) -> None:
@@ -83,7 +83,7 @@ class AgentCLI:
         self.chat_id: UUID | None = None
 
     def _log_remote_a2a_peers_if_any(self, graph: object) -> None:
-        """Si hay ``A2A_PEER_URLS``, lista peers ya cargados por ``build_agent``."""
+        """When ``A2A_PEER_URLS`` is set, list the peers already loaded by ``build_agent``."""
         if not self.settings.normalized_a2a_peer_configs():
             return
         registry = get_a2a_registry_from_graph(graph)
@@ -147,7 +147,7 @@ class AgentCLI:
                 self.user_logger.error("\n[error] %s\n", event["detail"])
 
     async def _repl_loop(self, graph: object) -> None:
-        """Bucle interactivo hasta EOF o comando de salida."""
+        """Interactive loop until EOF or an exit command."""
         self.user_logger.info("Agente listo. Escribe tu pregunta. (salir: Ctrl+D o 'exit')\n")
         self.logger.info("sesión CLI iniciada (chat_id se asignará en el primer turno)")
         self._log_remote_a2a_peers_if_any(graph)
@@ -176,7 +176,7 @@ class AgentCLI:
             self.logger.debug("turno completado: chat=%s", self.chat_id)
 
     async def run_repl(self) -> int:
-        """Ejecuta el REPL de AgentForge."""
+        """Run the AgentForge REPL."""
         exit_code = 0
         try:
             await ensure_schema()
@@ -208,7 +208,7 @@ sanitize_repl_user_input = AgentCLI.sanitize_repl_user_input
 
 
 def main() -> int:
-    """Punto de entrada del CLI."""
+    """CLI entry point."""
     cli = AgentCLI()
     try:
         return asyncio.run(cli.run_repl())

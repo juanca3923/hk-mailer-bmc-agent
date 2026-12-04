@@ -9,7 +9,7 @@ from type_defs.models.common.json_types import JsonDict
 
 @dataclass(frozen=True, slots=True)
 class PeerInfo:
-    """Un agente remoto descubierto vía Agent Card."""
+    """A remote agent discovered through its Agent Card."""
 
     index: int
     base_url: str

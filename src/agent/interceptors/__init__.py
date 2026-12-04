@@ -1,4 +1,4 @@
-"""Interceptors/callbacks para instrumentar el agente (LLM + tools/MCP)."""
+"""Interceptors/callbacks that instrument the agent (LLM + tools/MCP)."""
 
 from agent.interceptors.agent_run_callback import AgentRunCallbackHandler
 

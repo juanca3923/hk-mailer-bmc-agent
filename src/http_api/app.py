@@ -1,4 +1,4 @@
-"""Servicio HTTP de AgentForge (FastAPI)."""
+"""AgentForge HTTP service (FastAPI)."""
 
 from __future__ import annotations
 

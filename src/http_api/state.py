@@ -15,7 +15,7 @@ from type_defs import StatusAgent
 
 
 class AgentState:
-    """Estado compartido del agente (uso en servicio HTTP)."""
+    """Shared agent state (used by the HTTP service)."""
 
     def __init__(self) -> None:
         self._status: StatusAgent = "DOWN"
@@ -25,7 +25,7 @@ class AgentState:
 
     @property
     def status(self) -> StatusAgent:
-        """Obtener el estado actual del agente."""
+        """Get the current agent status."""
         return self._status
 
     def set_status(self, value: StatusAgent) -> None:
@@ -44,7 +44,7 @@ class AgentState:
         return self._shutdown_requested
 
     def request_shutdown(self) -> None:
-        """Solicitar la parada del agente."""
+        """Request the agent to stop."""
         self._shutdown_requested = True
 
     def clear_shutdown_requested(self) -> None:
@@ -53,7 +53,7 @@ class AgentState:
 
     @property
     def allow_concurrent_turns(self) -> bool:
-        """Si True, varios turnos pueden correr a la vez (``HTTP_ALLOW_CONCURRENT_TURNS``)."""
+        """When True, several turns may run at the same time (``HTTP_ALLOW_CONCURRENT_TURNS``)."""
         return self._allow_concurrent_turns
 
     def set_allow_concurrent_turns(self, value: bool) -> None:

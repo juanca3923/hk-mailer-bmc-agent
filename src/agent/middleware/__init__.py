@@ -1,1 +1,1 @@
-"""Middleware del grafo del agente."""
+"""Middleware of the agent graph."""

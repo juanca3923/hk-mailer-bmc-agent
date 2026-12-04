@@ -9,7 +9,7 @@ EVENT_TYPE_DB_LEN = 40
 
 
 # Separator used to serialize a namespace tuple[str, ...] into a VARCHAR column.
-# Unit Separator (ASCII 31), improbable en datos normales
+# Unit Separator (ASCII 31), unlikely in normal data
 NS_SEP = "\x1f"
 
 

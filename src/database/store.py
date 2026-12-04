@@ -33,7 +33,7 @@ def _ns_to_str(namespace: tuple[str, ...]) -> str:
 
 
 def _str_to_ns(value: str) -> tuple[str, ...]:
-    """Deserializa un namespace string a tuple."""
+    """Deserialize a namespace string to a tuple."""
     return tuple(value.split(NS_SEP)) if value else ()
 
 
@@ -50,11 +50,11 @@ class AgentPostgresStore(BaseStore):
     """
 
     # ------------------------------------------------------------------
-    # API principal: batch y abatch
+    # Main API: batch and abatch
     # ------------------------------------------------------------------
 
     def batch(self, ops: object) -> list[Result]:
-        """Ejecuta operaciones síncronamente. Solo para uso fuera de contextos async."""
+        """Run operations synchronously. Only for use outside async contexts."""
         try:
             loop = asyncio.get_event_loop()
         except RuntimeError:
@@ -83,7 +83,7 @@ class AgentPostgresStore(BaseStore):
     # ------------------------------------------------------------------
 
     async def _aget(self, op: GetOp) -> Item | None:
-        """Recupera un ítem por namespace + key."""
+        """Fetch an item by namespace + key."""
         ns = _ns_to_str(op.namespace)
         async with get_session() as session:
             row = (
@@ -109,7 +109,7 @@ class AgentPostgresStore(BaseStore):
         )
 
     async def _aput(self, op: PutOp) -> None:
-        """Upsert o delete de un ítem según op.value."""
+        """Upsert or delete an item according to op.value."""
         ns = _ns_to_str(op.namespace)
 
         if op.value is None:
@@ -219,7 +219,7 @@ class AgentPostgresStore(BaseStore):
         return result
 
     def _matches(self, namespace: tuple[str, ...], conditions: tuple[MatchCondition, ...]) -> bool:
-        """Evalúa condiciones de prefijo/sufijo sobre un namespace."""
+        """Evaluate prefix/suffix conditions on a namespace."""
         for cond in conditions:
             if cond.match_type == "prefix" and namespace[: len(cond.path)] != cond.path:
                 return False

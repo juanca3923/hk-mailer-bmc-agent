@@ -9,7 +9,7 @@ from type_defs.enums.domain_literals import StreamDoneStatus
 
 
 class ChatStreamChunkEvent(TypedDict):
-    """Fragmento de texto del modelo (delta)."""
+    """Text fragment of the model (delta)."""
 
     type: Literal["chunk"]
     text: str
@@ -26,7 +26,7 @@ class ChatStreamDoneEvent(TypedDict):
 
 
 class ChatStreamErrorEvent(TypedDict):
-    """Error controlado tras persistencia del turno (detalle visible)."""
+    """Handled error after the turn was persisted (visible detail)."""
 
     type: Literal["error"]
     detail: str

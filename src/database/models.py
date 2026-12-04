@@ -22,7 +22,7 @@ class Base(DeclarativeBase):
 
 
 class Chat(Base):
-    """Sesión de conversación que agrupa múltiples turnos usuario/asistente."""
+    """Conversation session that groups several user/assistant turns."""
 
     __tablename__ = "chats"
 
@@ -45,7 +45,7 @@ class Chat(Base):
 
 
 class ChatMessage(Base):
-    """Mensaje individual dentro de un chat (usuario o asistente)."""
+    """Single message inside a chat (user or assistant)."""
 
     __tablename__ = "chat_messages"
 
@@ -76,7 +76,7 @@ class ChatMessage(Base):
 
 
 class AgentRun(Base):
-    """Ejecución individual del agente con métricas y trazabilidad."""
+    """Single agent run with metrics and traceability."""
 
     __tablename__ = "agent_runs"
 

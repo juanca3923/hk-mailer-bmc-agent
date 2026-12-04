@@ -1,1 +1,1 @@
-"""Trazas y callbacks del agente (Langfuse y persistencia de eventos)."""
+"""Agent traces and callbacks (Langfuse and event persistence)."""

@@ -11,7 +11,7 @@ from type_defs.enums.domain_literals import TurnStatus
 
 
 class ChatRequest(BaseModel):
-    """Cuerpo de la petición POST /chat."""
+    """Body of the POST /chat request."""
 
     message: str
     # ID of the existing chat to continue a conversation; None creates a new one
@@ -19,7 +19,7 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """Respuesta de POST /chat."""
+    """Response of POST /chat."""
 
     reply: str
     chat_id: UUID

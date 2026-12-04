@@ -1,4 +1,4 @@
-"""Rutas REST principales: estado, chat, consultas y ciclo de vida del agente."""
+"""Main REST routes: status, chat, queries and agent lifecycle."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ router = APIRouter()
 
 @router.get("/status", response_model=StatusResponse)
 async def get_status() -> StatusResponse:
-    """Devuelve el estado actual del agente (DOWN, UP, DOING_TASK)."""
+    """Return the current agent status (DOWN, UP, DOING_TASK)."""
     return StatusResponse(status=agent_state.status)
 
 
@@ -90,7 +90,7 @@ async def get_last_run() -> RunDetailResponse:
 
 @router.get("/runs/stats", response_model=StatsResponse)
 async def get_runs_stats() -> StatsResponse:
-    """Estadísticas agregadas: tokens de entrada/salida y tiempo promedio."""
+    """Aggregated statistics: input/output tokens and average time."""
     stats_service = get_agent_runs_stats_service()
     data = await stats_service.get_token_and_time_stats()
     return StatsResponse.model_validate(data)
@@ -98,7 +98,7 @@ async def get_runs_stats() -> StatsResponse:
 
 @router.get("/chats", response_model=list[ChatSummaryResponse])
 async def list_chats() -> list[ChatSummaryResponse]:
-    """Lista los chats más recientes ordenados por último mensaje."""
+    """List the most recent chats ordered by last message."""
     chats = await get_chat_service().list_recent_chats(limit=50)
     return [
         ChatSummaryResponse(
@@ -131,7 +131,7 @@ async def get_chat_messages(chat_id: UUID) -> list[ChatMessageResponse]:
 
 @router.post("/start")
 async def start(request: Request) -> JSONResponse:
-    """Arranca el agente (grafo y MCP). Si ya está UP, no hace nada y devuelve 200."""
+    """Start the agent (graph and MCP). When it is already UP, do nothing and return 200."""
     if agent_state.status == "UP":
         return JSONResponse(
             status_code=200,

@@ -1,1 +1,1 @@
-"""Routers FastAPI agrupados por dominio."""
+"""FastAPI routers grouped by domain."""

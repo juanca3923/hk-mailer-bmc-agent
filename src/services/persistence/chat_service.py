@@ -21,7 +21,7 @@ from type_defs.models.agent.search_results import ChatSearchResult
 
 
 class ChatService:
-    """Gestiona chats y sus mensajes: creación, persistencia y consulta."""
+    """Manage chats and their messages: creation, persistence and queries."""
 
     def __init__(self) -> None:
         self.logger = get_logger()
@@ -45,14 +45,14 @@ class ChatService:
         return await self._create_chat()
 
     async def _get_chat_by_id(self, chat_id: UUID) -> Chat | None:
-        """Busca un chat por ID. Retorna None si no existe."""
+        """Find a chat by ID. Returns None when it does not exist."""
         async with get_session() as session:
             chat = await session.get(Chat, chat_id)
         self.logger.debug("_get_chat_by_id: id=%s found=%s", chat_id, chat is not None)
         return chat
 
     async def _create_chat(self) -> Chat:
-        """Crea y persiste un nuevo chat."""
+        """Create and persist a new chat."""
         async with get_session() as session:
             chat = Chat(id=uuid4())
             session.add(chat)
@@ -63,7 +63,7 @@ class ChatService:
         return chat
 
     async def touch_chat(self, chat_id: UUID) -> None:
-        """Actualiza last_message_at del chat al momento actual."""
+        """Update the chat's last_message_at to the current time."""
         now = datetime.now(timezone.utc)
         async with get_session() as session:
             await session.execute(update(Chat).where(Chat.id == chat_id).values(last_message_at=now))
@@ -217,7 +217,7 @@ class ChatService:
         return results
 
     async def list_recent_chats(self, limit: int = 20) -> list[Chat]:
-        """Lista los chats más recientes ordenados por last_message_at desc."""
+        """List the most recent chats ordered by last_message_at descending."""
         async with get_session() as session:
             result = await session.execute(select(Chat).order_by(Chat.last_message_at.desc()).limit(limit))
             chats = list(result.scalars().all())
@@ -227,5 +227,5 @@ class ChatService:
 
 @lru_cache(maxsize=1)
 def get_chat_service() -> ChatService:
-    """Singleton del ChatService."""
+    """Singleton of the ChatService."""
     return ChatService()

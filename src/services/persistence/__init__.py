@@ -1,1 +1,1 @@
-"""Servicios de persistencia en Postgres (chats, runs, eventos y memoria)."""
+"""Postgres persistence services (chats, runs, events and memory)."""

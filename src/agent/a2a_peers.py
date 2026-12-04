@@ -41,7 +41,7 @@ class A2APeerRegistry:
         self._peers: list[PeerInfo] | None = None
 
     def clear(self) -> None:
-        """Marca el registro como no cargado (p. ej. tests o reutilización explícita)."""
+        """Mark the registry as not loaded (e.g. tests or explicit reuse)."""
         self._peers = None
 
     def list_peers(self) -> list[PeerInfo]:
@@ -90,7 +90,7 @@ def bind_a2a_registry_to_graph(graph: object, registry: A2APeerRegistry) -> None
 
 
 async def fetch_agent_card(client: httpx.AsyncClient, base_url: str, assistant_id: str) -> JsonDict:
-    """GET Agent Card; retorna dict vacío si falla."""
+    """GET the Agent Card; returns an empty dict on failure."""
     url = well_known_agent_card_url(base_url)
     try:
         resp = await client.get(url, params={"assistant_id": assistant_id})
@@ -150,7 +150,7 @@ async def a2a_message_send(
     user_text: str,
     context_id: str | None = None,
 ) -> JsonDict:
-    """POST ``message/send``; retorna el objeto ``result`` o lanza."""
+    """POST ``message/send``; returns the ``result`` object or raises."""
     rpc_url = a2a_jsonrpc_url(base_url, assistant_id)
     payload = _build_message_send_payload(user_text, context_id)
     started = time.monotonic()

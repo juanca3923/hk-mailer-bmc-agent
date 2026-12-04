@@ -51,7 +51,7 @@ async def http_turn_claim_for_stream() -> AsyncIterator[None]:
 
 
 def a2a_reserve_turn_or_busy(failure_busy: A2AInboundRpcFailure) -> A2AInboundRpcFailure | None:
-    """Si hay hueco, reserva el turno y retorna None; si está ocupado, retorna ``failure_busy``."""
+    """When there is room, reserve the turn and return None; when busy, return ``failure_busy``."""
     if not agent_state.try_begin_task():
         return failure_busy
     return None

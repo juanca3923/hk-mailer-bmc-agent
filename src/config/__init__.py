@@ -1,4 +1,4 @@
-"""Configuración y logging del proyecto."""
+"""Project configuration and logging."""
 
 from config.logger import get_logger, get_user_logger
 from config.settings import Settings, system_prompt_path

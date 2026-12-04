@@ -32,6 +32,6 @@ async def close_engine() -> None:
 
 
 async def ensure_schema() -> None:
-    """Crea el esquema si no existe (útil en dev y como fallback)."""
+    """Create the schema if it does not exist (useful in dev and as a fallback)."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

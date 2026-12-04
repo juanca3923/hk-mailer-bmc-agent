@@ -1,1 +1,1 @@
-"""Lógica pura del protocolo A2A."""
+"""Pure logic of the A2A protocol."""

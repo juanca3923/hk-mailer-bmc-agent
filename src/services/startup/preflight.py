@@ -70,7 +70,7 @@ async def run_startup_preflight() -> None:
         await asyncio.wait_for(check_people_status_field(client), PREFLIGHT_TIMEOUT_SEC)
     except TimeoutError:
         logger.warning('preflight: BMC tardó más de %s s en responder; se omite el autochequeo', PREFLIGHT_TIMEOUT_SEC)
-    except ValueError as exc:  # pydantic.ValidationError (BMC_* mal configurado) es un ValueError
+    except ValueError as exc:  # pydantic.ValidationError (misconfigured BMC_*) is a ValueError
         # A pydantic ValidationError echoes the offending input values (it may hold BMC_PASSWORD): log field names only.
         detail = [str(error['loc']) for error in exc.errors()] if isinstance(exc, ValidationError) else str(exc)
         logger.warning('preflight: no se pudo preparar el cliente de BMC: %s', detail)

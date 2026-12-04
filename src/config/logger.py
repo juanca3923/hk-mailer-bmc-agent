@@ -62,7 +62,7 @@ user_logger.propagate = False
 
 
 def get_logger() -> logging.Logger:
-    """Obtiene el logger de aplicación (archivo y consola)."""
+    """Get the application logger (file and console)."""
     return core_logger
 
 

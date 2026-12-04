@@ -37,7 +37,7 @@ def load_system_prompt_for_settings(settings: "Settings") -> str:
 
 
 def resolve_system_text(settings: "Settings") -> str:
-    """Reglas de oro: ``SYSTEM_PROMPT`` (inline) o archivo local; nunca Langfuse."""
+    """Golden rules: ``SYSTEM_PROMPT`` (inline) or a local file; never Langfuse."""
     inline = (settings.system_prompt_env or "").strip()
     if inline:
         logger.info("system: origen=inline (%d chars)", len(inline))
@@ -57,7 +57,7 @@ def resolve_system_text(settings: "Settings") -> str:
 
 
 def resolve_base_text(settings: "Settings") -> str:
-    """Comportamiento y guía: Langfuse si está disponible; si no, ``base.prompt.md`` local (nunca ambos)."""
+    """Behaviour and guidance: Langfuse when available, otherwise the local ``base.prompt.md`` (never both)."""
     lf_name = (settings.langfuse_prompt_name or "").strip()
     if lf_name:
         fetched = fetch_prompt_from_langfuse(settings, lf_name).strip()
@@ -83,7 +83,7 @@ def resolve_base_text(settings: "Settings") -> str:
 
 
 def fetch_prompt_from_langfuse(settings: "Settings", prompt_name: str) -> str:
-    """Obtiene el texto del prompt desde Langfuse; cadena vacía si falla."""
+    """Fetch the prompt text from Langfuse; empty string on failure."""
     try:
         client = Langfuse(
             public_key=settings.langfuse_public_key.strip(),
@@ -122,7 +122,7 @@ def fetch_prompt_from_langfuse(settings: "Settings", prompt_name: str) -> str:
 
 
 def finalize_system_prompt(combined: str) -> str:
-    """Añade el bloque ``<skills>`` al final si hay guías bajo ``skills/``."""
+    """Append the ``<skills>`` block at the end when there are guides under ``skills/``."""
     skills_block = build_skills_catalog_xml()
     if not skills_block:
         return combined
@@ -131,7 +131,7 @@ def finalize_system_prompt(combined: str) -> str:
 
 
 def read_required(path: Path) -> str:
-    """Lee un archivo obligatorio. Lanza AgentConfigError si está vacío."""
+    """Read a required file. Raises AgentConfigError when it is empty."""
     text = path.read_text(encoding="utf-8")
     if not text.strip():
         raise AgentConfigError(f"El system prompt está vacío: {path}")
@@ -139,7 +139,7 @@ def read_required(path: Path) -> str:
 
 
 def read_optional(path: Path) -> str:
-    """Lee un archivo opcional. Retorna cadena vacía si no existe."""
+    """Read an optional file. Returns an empty string when it does not exist."""
     if not path.exists():
         logger.debug("fragmento de prompt no encontrado (opcional): %s", path)
         return ""

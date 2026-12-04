@@ -1,4 +1,4 @@
-"""Valores de ``event_type`` para trazas (callbacks → ``agent_events``)."""
+"""``event_type`` values for traces (callbacks → ``agent_events``)."""
 
 from __future__ import annotations
 

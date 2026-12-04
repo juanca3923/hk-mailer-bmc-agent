@@ -1,4 +1,4 @@
-"""Modelos Pydantic para contratos HTTP de AgentForge."""
+"""Pydantic models for the AgentForge HTTP contracts."""
 
 from __future__ import annotations
 

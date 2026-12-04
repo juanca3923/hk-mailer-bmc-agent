@@ -1,4 +1,4 @@
-"""Utilidades generales del proyecto."""
+"""General project utilities."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Constantes de configuración: patrones, límites y niveles de log."""
+"""Settings constants: patterns, limits and log levels."""
 
 from __future__ import annotations
 

@@ -1,1 +1,1 @@
-"""Modelos genéricos compartidos."""
+"""Shared generic models."""

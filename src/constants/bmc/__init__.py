@@ -1,1 +1,1 @@
-"""Constantes de BMC Helix: campos AR, mensajes, API, tickets y valores por defecto."""
+"""BMC Helix constants: AR fields, messages, API, tickets and default values."""

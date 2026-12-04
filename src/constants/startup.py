@@ -1,4 +1,4 @@
-"""Constantes del autochequeo de arranque."""
+"""Constants of the startup self-check."""
 
 from __future__ import annotations
 

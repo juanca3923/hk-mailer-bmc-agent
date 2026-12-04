@@ -31,12 +31,12 @@ class ReplyExtractor:
 
     @staticmethod
     def ai_message_text(msg: AIMessage) -> str:
-        """Texto visible del usuario a partir de ``content`` (str o bloques multimodal)."""
+        """User-visible text from ``content`` (str or multimodal blocks)."""
         return InterceptorHelpers.llm_message_body_text(msg.content)
 
     @staticmethod
     def try_ai_no_tools(messages: list[BaseMessage]) -> str | None:
-        """Última AIMessage con contenido y sin tool_calls."""
+        """Last AIMessage with content and no tool_calls."""
         for msg in reversed(messages):
             if not isinstance(msg, AIMessage):
                 continue
@@ -48,7 +48,7 @@ class ReplyExtractor:
 
     @staticmethod
     def try_ai_any(messages: list[BaseMessage]) -> str | None:
-        """Última AIMessage con cualquier contenido no vacío."""
+        """Last AIMessage with any non-empty content."""
         for msg in reversed(messages):
             if not isinstance(msg, AIMessage):
                 continue
@@ -58,7 +58,7 @@ class ReplyExtractor:
         return None
 
     def _try_tool_message(self, messages: list[BaseMessage]) -> str | None:
-        """Último ToolMessage con contenido textual (cuando el modelo devolvió content vacío)."""
+        """Last ToolMessage with textual content (when the model returned empty content)."""
         for msg in reversed(messages):
             if not isinstance(msg, ToolMessage) or not msg.content:
                 continue

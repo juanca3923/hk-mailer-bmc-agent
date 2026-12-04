@@ -1,1 +1,1 @@
-"""Modelos del agente: turnos, memoria, eventos y skills."""
+"""Agent models: turns, memory, events and skills."""

@@ -1,4 +1,4 @@
-"""Constantes del agente: prompts, LLM, observabilidad, vistas previas y fechas."""
+"""Agent constants: prompts, LLM, observability, previews and dates."""
 
 from __future__ import annotations
 
