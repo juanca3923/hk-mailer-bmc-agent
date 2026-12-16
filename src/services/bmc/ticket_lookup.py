@@ -28,7 +28,7 @@ from services.bmc.api_client import BmcClient
 from services.bmc.ticket_notes import search_ticket_notes
 from type_defs.enums.bmc import TicketType
 from type_defs.models.bmc.ar_api import BmcEntry, BmcEntryValues
-from type_defs.models.bmc.ticket_lookup import TicketLookupFields, TicketLookupResult
+from type_defs.models.bmc.ticket_lookup import TicketClosure, TicketLookupFields, TicketLookupResult
 
 _PREFIX_TO_TYPE = {'INC': TicketType.INCIDENT, 'WO': TicketType.WORK_ORDER}
 
@@ -89,13 +89,13 @@ def _public_notes(notes: list[BmcEntry], names: list[str], service_username: str
     return tuple(reversed(texts))
 
 
-def _closure_of(ticket: BmcEntryValues, fields: TicketLookupFields, names: list[str]) -> tuple[str | None, str | None]:
-    """Closure code and resolution of a resolved or closed ticket; ``(None, None)`` otherwise or when blank."""
+def _closure_of(ticket: BmcEntryValues, fields: TicketLookupFields, names: list[str]) -> TicketClosure:
+    """Closure code and resolution of a resolved or closed ticket; ``None`` in each otherwise or when blank."""
     if ticket.get_str(AR_FIELD_STATUS) not in fields.closed_statuses:
-        return None, None
+        return TicketClosure(None, None)
     reason = ticket.get_str(fields.status_reason).strip()
     resolution = ticket.get_str(fields.resolution)
-    return (
+    return TicketClosure(
         collapse_to_line(reason, LOOKUP_NOTE_MAX_CHARS) or None,
         _clean(resolution, names, LOOKUP_RESOLUTION_MAX_CHARS) or None,
     )
@@ -141,13 +141,13 @@ async def lookup_ticket(
         return None
     notes = (await search_ticket_notes(client, settings, ticket_type, number)).entries
     names = _known_names(ticket, fields, notes)
-    closure_code, resolution = _closure_of(ticket, fields, names)
+    raw_status = ticket.get_str(AR_FIELD_STATUS)
     return TicketLookupResult(
         ticket_number=number,
         ticket_type=ticket_type,
-        status=ticket.get_str(AR_FIELD_STATUS),
-        closure_code=closure_code,
-        resolution=resolution,
+        status=fields.status_labels.get(raw_status, raw_status),
+        abierto=raw_status not in fields.finished_statuses,
+        closure=_closure_of(ticket, fields, names),
         customer_email=stored_email,
         public_notes=_public_notes(notes, names, settings.username),
     )

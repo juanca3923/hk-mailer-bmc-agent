@@ -1,4 +1,4 @@
-"""AgentForge HTTP service (FastAPI)."""
+"""Servicio HTTP de AgentForge (FastAPI)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from http_api.a2a import router as a2a_router
 from http_api.lifecycle import start_agent, stop_agent
 from http_api.routers.people_routes import router as people_router
 from http_api.routers.rest_routes import router as rest_router
-from http_api.routers.tickets_routes import router as tickets_router
 from services.startup.preflight import run_startup_preflight
 
 _http_settings = Settings.load()
@@ -53,7 +52,6 @@ app.add_middleware(
 app.include_router(a2a_router)
 app.include_router(rest_router)
 app.include_router(people_router)
-app.include_router(tickets_router)
 
 
 def run() -> None:

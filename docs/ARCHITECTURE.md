@@ -53,6 +53,8 @@ El esqueleto común de las escrituras con guardas (escritura habilitada → tick
 
 `src/agent/internal_tools/bmc_staged_files_tools.py` añade `bmc_attach_staged_files`: sube a un Incidente o WO los archivos que otro agente dejó en la carpeta compartida (`BMC_ATTACHMENT_BASE_DIR/<staging_id>/` + `manifest.json`). La lógica vive en `src/services/bmc/staged_files.py` (`StagedFilesAttacher`, independiente de LangChain y del tipo de ticket mediante el puerto `TicketWriter`). Los bytes no pasan por el LLM: la tool solo recibe ids. `BaseToolHandler.load_attachment` confina toda lectura a `BMC_ATTACHMENT_BASE_DIR` (resuelve `..` y enlaces simbólicos).
 
+`src/agent/internal_tools/bmc_ticket_lookup_tools.py` añade `bmc_lookup_ticket` (`Acción: consultar`): estado de un ticket para quien lo abrió. La lógica y los filtros viven en `src/services/bmc/ticket_lookup.py` (solicitante, estado en español, cierre, notas) y `ticket_notes.py` (consulta de `HPD:WorkLog`/`WOI:WorkInfo`); el enmascarado, en `src/commons/text/masking.py`.
+
 Todas comparten un `BaseToolHandler` lazy-inicializado y retornan JSON con `{success, message}`.
 
 ---
@@ -90,7 +92,6 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `people.py`: Pydantic schemas for the sender verification endpoint.
     - `runs.py`: Schemas para endpoints de runs y estadísticas.
     - `status.py`: Schemas Pydantic para el estado del agente.
-    - `tickets.py`: Pydantic schemas for the ticket lookup endpoint.
   - **`type_defs/models/a2a/`** — Modelos del protocolo A2A.
     - `a2a.py`: Tipos de dominio para el cliente A2A (peers remotos).
     - `a2a_protocol.py`: Tipos estructurados para JSON-RPC A2A (inbound AgentForge y outbound hacia peers).
@@ -195,6 +196,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `a2a_tools.py`: Internal LangChain tools for outbound A2A delegation to remote agents.
     - `bmc_incident_tools.py`: Incident LangChain tools for agent-bmc.
     - `bmc_staged_files_tools.py`: LangChain tool that attaches staged files (shared folder) to an Incident or Work Order.
+    - `bmc_ticket_lookup_tools.py`: LangChain tool that reads the state of a ticket for its requester: status, closure and public notes.
     - `bmc_tools.py`: BMC LangChain internal tools for agent-bmc: health check and registry.
     - `bmc_work_order_tools.py`: Work Order LangChain tools for agent-bmc.
     - `datetime_tools.py`: Internal tool exposing the current date/time, localized to the agent's timezone.
@@ -218,7 +220,6 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
   - **`http_api/routers/`** — Routers FastAPI agrupados por dominio.
     - `people_routes.py`: Sender verification: lets another service check that an email belongs to an enabled BMC person.
     - `rest_routes.py`: Rutas REST principales: estado, chat, consultas y ciclo de vida del agente.
-    - `tickets_routes.py`: Ticket lookup: lets another service ask the state of a ticket by its number and requester email.
 
 ## Modelo de datos
 

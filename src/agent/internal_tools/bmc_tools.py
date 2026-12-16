@@ -18,6 +18,7 @@ from langchain_core.tools import BaseTool
 from agent.internal_tools.base import ToolSet
 from agent.internal_tools.bmc_incident_tools import IncidentTools
 from agent.internal_tools.bmc_staged_files_tools import StagedFilesTools
+from agent.internal_tools.bmc_ticket_lookup_tools import TicketLookupTools
 from agent.internal_tools.bmc_work_order_tools import WorkOrderTools
 from exception.mcp import MCPClientError
 from services.bmc import tool_handler
@@ -56,7 +57,7 @@ class BmcTools(ToolSet):
         Returns
         -------
         list[BaseTool]
-            All 15 BMC LangChain tools, or ``[]`` when BMC is not configured.
+            All 16 BMC LangChain tools, or ``[]`` when BMC is not configured.
         """
         if not os.environ.get('BMC_BASE_URL'):
             logger.info('BMC_BASE_URL not set — BMC tools disabled')
@@ -76,6 +77,7 @@ class BmcTools(ToolSet):
             *WorkOrderTools.get_tools(),
             *IncidentTools.get_tools(),
             *StagedFilesTools.get_tools(),
+            *TicketLookupTools.get_tools(),
         ]
         logger.info('BMC tools loaded: %d', len(tools))
         return tools

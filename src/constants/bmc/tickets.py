@@ -107,7 +107,7 @@ DEFAULT_INCIDENT_CATEGORIZATION_FALLBACK_NOTE: Final[str] = (
 TICKET_NUMBER_PATTERN: Final[re.Pattern[str]] = re.compile(r'^(?P<prefix>WO|INC)(?P<digits>\d{1,20})$')
 
 
-# What the lookup for another service returns at most (see ``services.bmc.ticket_lookup``).
+# What the ticket lookup returns at most (see ``services.bmc.ticket_lookup``).
 LOOKUP_MAX_NOTES: Final[int] = 10
 
 
@@ -121,14 +121,12 @@ LOOKUP_RESOLUTION_MAX_CHARS: Final[int] = 500
 LOOKUP_FETCH_LIMIT: Final[int] = 50
 
 
-# Every lookup answer takes at least this long, so "not found" and "found" cannot be told apart by timing.
-LOOKUP_MIN_SECONDS: Final[float] = 1.5
-
-
 # Notes that start like this were written by this agent (or by the mailer through it), not by the help desk.
 OWN_NOTE_PREFIXES: Final[tuple[str, ...]] = (
     'Rest API:',
     'Archivos del correo adjuntos',
+    'El usuario consultó el estado',
+    'Se respondió al usuario con la fuente oficial',
 )
 
 
@@ -138,6 +136,41 @@ INCIDENT_CLOSED_STATUSES: Final[frozenset[str]] = frozenset({IncidentStatus.RESO
 WORK_ORDER_CLOSED_STATUSES: Final[frozenset[str]] = frozenset({WorkOrderStatus.COMPLETED, WorkOrderStatus.CLOSED})
 
 
+# A ticket in one of these statuses is no longer open (``abierto`` is false).
+INCIDENT_FINISHED_STATUSES: Final[frozenset[str]] = frozenset(
+    {IncidentStatus.RESOLVED, IncidentStatus.CLOSED, IncidentStatus.CANCELLED},
+)
+
+
+WORK_ORDER_FINISHED_STATUSES: Final[frozenset[str]] = frozenset(
+    {WorkOrderStatus.COMPLETED, WorkOrderStatus.CLOSED, WorkOrderStatus.CANCELLED, WorkOrderStatus.REJECTED},
+)
+
+
+INCIDENT_STATUS_LABELS: Final[dict[str, str]] = {
+    IncidentStatus.NEW: 'Nuevo',
+    IncidentStatus.ASSIGNED: 'Asignado',
+    IncidentStatus.IN_PROGRESS: 'En curso',
+    IncidentStatus.PENDING: 'Pendiente',
+    IncidentStatus.RESOLVED: 'Resuelto',
+    IncidentStatus.CLOSED: 'Cerrado',
+    IncidentStatus.CANCELLED: 'Cancelado',
+}
+
+
+WORK_ORDER_STATUS_LABELS: Final[dict[str, str]] = {
+    WorkOrderStatus.ASSIGNED: 'Asignado',
+    WorkOrderStatus.PENDING: 'Pendiente',
+    WorkOrderStatus.WAITING_APPROVAL: 'En espera de aprobación',
+    WorkOrderStatus.PLANNING: 'En planificación',
+    WorkOrderStatus.IN_PROGRESS: 'En curso',
+    WorkOrderStatus.COMPLETED: 'Completado',
+    WorkOrderStatus.REJECTED: 'Rechazado',
+    WorkOrderStatus.CANCELLED: 'Cancelado',
+    WorkOrderStatus.CLOSED: 'Cerrado',
+}
+
+
 LOOKUP_FIELDS_BY_TYPE: Final[dict[TicketType, TicketLookupFields]] = {
     TicketType.INCIDENT: TicketLookupFields(
         email=AR_FIELD_INCIDENT_REPORTER_EMAIL,
@@ -145,6 +178,8 @@ LOOKUP_FIELDS_BY_TYPE: Final[dict[TicketType, TicketLookupFields]] = {
         resolution=AR_FIELD_INCIDENT_RESOLUTION,
         person_names=AR_FIELDS_INCIDENT_PERSON_NAMES,
         closed_statuses=INCIDENT_CLOSED_STATUSES,
+        finished_statuses=INCIDENT_FINISHED_STATUSES,
+        status_labels=INCIDENT_STATUS_LABELS,
     ),
     TicketType.WORK_ORDER: TicketLookupFields(
         email=AR_FIELD_WO_CUSTOMER_EMAIL,
@@ -152,5 +187,7 @@ LOOKUP_FIELDS_BY_TYPE: Final[dict[TicketType, TicketLookupFields]] = {
         resolution=AR_FIELD_WORK_ORDER_RESOLUTION,
         person_names=AR_FIELDS_WORK_ORDER_PERSON_NAMES,
         closed_statuses=WORK_ORDER_CLOSED_STATUSES,
+        finished_statuses=WORK_ORDER_FINISHED_STATUSES,
+        status_labels=WORK_ORDER_STATUS_LABELS,
     ),
 }

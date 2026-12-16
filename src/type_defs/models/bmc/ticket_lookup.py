@@ -2,10 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import NamedTuple
 
 from type_defs.enums.bmc import TicketType
+
+
+class TicketClosure(NamedTuple):
+    """Closure data of a resolved or closed ticket; both are ``None`` while it is open or when BMC has none.
+
+    Attributes
+    ----------
+    code : str | None
+        BMC status reason (the closure code).
+    resolution : str | None
+        Resolution text, masked and cut.
+    """
+
+    code: str | None
+    resolution: str | None
 
 
 @dataclass(frozen=True)
@@ -19,11 +35,12 @@ class TicketLookupResult:
     ticket_type : TicketType
         Incident or work order.
     status : str
-        BMC ``Status`` as is (English).
-    closure_code : str | None
-        BMC status reason, only when the ticket is resolved or closed.
-    resolution : str | None
-        Resolution text, only when the ticket is resolved or closed; masked and cut.
+        BMC ``Status`` in Spanish (the raw value when BMC adds a status this agent does not know).
+    abierto : bool
+        ``False`` when the ticket is resolved, completed, closed, cancelled or rejected. The name is part of the
+        contract with the mailer.
+    closure : TicketClosure
+        Closure code and resolution, only when the ticket is resolved or closed.
     customer_email : str
         Requester email as stored in BMC.
     public_notes : tuple[str, ...]
@@ -33,8 +50,8 @@ class TicketLookupResult:
     ticket_number: str
     ticket_type: TicketType
     status: str
-    closure_code: str | None
-    resolution: str | None
+    abierto: bool
+    closure: TicketClosure
     customer_email: str
     public_notes: tuple[str, ...]
 
@@ -53,7 +70,11 @@ class TicketLookupFields(NamedTuple):
     person_names : tuple[str, ...]
         Fields holding name parts of the people on the ticket.
     closed_statuses : frozenset[str]
-        ``Status`` values that count as resolved or closed.
+        ``Status`` values that count as resolved or closed (the closure data is only given for them).
+    finished_statuses : frozenset[str]
+        ``Status`` values of a ticket that is no longer open.
+    status_labels : Mapping[str, str]
+        Spanish label of each ``Status`` value.
     """
 
     email: str
@@ -61,3 +82,5 @@ class TicketLookupFields(NamedTuple):
     resolution: str
     person_names: tuple[str, ...]
     closed_statuses: frozenset[str]
+    finished_statuses: frozenset[str]
+    status_labels: Mapping[str, str]

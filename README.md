@@ -13,6 +13,7 @@ que interactúan directamente con la API REST de BMC Helix AR.
 | **Sesión** | `bmc_health_check` — verifica la sesión JWT |
 | **Órdenes de trabajo** | `bmc_create_work_order`, `bmc_get_work_order`, `bmc_add_work_order_note`, `bmc_add_work_order_attachment`, `bmc_update_work_order_status`, `bmc_close_work_order` |
 | **Incidentes** | `bmc_create_incident`, `bmc_get_incident`, `bmc_add_incident_note`, `bmc_add_incident_attachment`, `bmc_close_incident` |
+| **Consulta** | `bmc_lookup_ticket` — estado de un ticket para quien lo abrió (`Acción: consultar`, ver [Consulta de tickets](#consulta-de-un-ticket-acción-consultar)) |
 | **Archivos del correo** | `bmc_attach_staged_files` — adjunta a un Incidente/WO los archivos que otro agente dejó en la carpeta compartida (ver [Adjuntos](#adjuntos-y-carpeta-compartida)) |
 
 Además hereda las capacidades de `agent_forge`:
@@ -128,6 +129,16 @@ El agente solo recibe el `staging_id` y llama a `bmc_attach_staged_files(ticket_
 
 ---
 
+## Consulta de un ticket (`Acción: consultar`)
+
+El orquestador (el mailer) pide el estado de un ticket por A2A con `Acción: consultar`, `Fuente: mailer`, `Ticket: <WO…|INC…>` y `Correo: <remitente>`. El agente llama a la tool `bmc_lookup_ticket` **una vez** y responde en **español breve y en texto plano** (sin JSON ni esquema fijo): lo importante es el contenido, y el LLM del mailer lo lee y, si le falta algo, vuelve a preguntar con un mensaje nuevo y completo (`Acción`, `Fuente`, `Ticket`, `Correo` y, si quiere, una línea `Pregunta: <qué falta>`, sin `contextId`): el agente lo trata como una consulta nueva, repite la verificación con ese correo y responde completo. Un seguimiento corto en el mismo `contextId`, sin `Ticket:` ni `Correo:`, se contesta con lo que la tool ya devolvió.
+
+- **Quién ve el ticket**: solo si el correo es el del solicitante guardado en BMC (`Internet E-mail` en incidentes, `Customer Internet E-mail` en órdenes de trabajo). Número inválido, ticket inexistente y otro solicitante dan la misma frase: «No se encontró un ticket con ese número para ese correo.», sin explicar cuál fue.
+- **Qué contiene la respuesta**: número y tipo de ticket, `Correo del solicitante: <correo>` tal cual lo devuelve la tool (el único correo que escribe; siempre es el del propio remitente, porque otro solicitante da «No se encontró…»; el mailer lo compara en código con el remitente), estado en español (`Nuevo`, `Asignado`, `En curso`, `Pendiente`, `En espera de aprobación`, `En planificación`, `Resuelto`, `Completado`, `Rechazado`, `Cancelado`, `Cerrado`; un estado que BMC añada y el agente no conozca sale tal cual), si sigue abierto (`abierto`: `false` con el ticket resuelto, completado, cerrado, cancelado o rechazado), y, solo con el ticket resuelto o cerrado, el código de cierre y la resolución (`Status_Reason`/`Resolution` en incidentes; `Status Reason`/`Resolution_wo` en órdenes de trabajo). Las notas son las últimas 10 **públicas, no seguras y `General Information`**, en orden cronológico, de máximo 500 caracteres cada una, sin las que escribió este agente (usuario de servicio y textos fijos como `Rest API:`, `Archivos del correo adjuntos`, `El usuario consultó el estado` y `Se respondió al usuario con la fuente oficial`).
+- **Privacidad en dos niveles**: el código enmascara correos, teléfonos y los nombres que BMC da para ese ticket (solicitante, contacto, asignado y autores de las notas) **antes** de que lleguen al modelo, y la tool nunca devuelve el nombre de una persona. El modelo sí lee las notas y decide qué contar: no escribe nombres, correos ni teléfonos de personas (instrucción en `base.prompt.md`). El modelo es la última barrera, así que no es una garantía de anonimato. El log enmascara el correo y el número.
+- **Sin estructura fija a propósito**: no hay JSON que validar, así que añadir datos al ticket no rompe ningún contrato. El agente copia el número, el estado y `abierto` tal cual los recibe y no inventa nada que la tool no haya devuelto.
+- Si BMC falla, responde `Estado final: Error — <mensaje>`.
+
 ## Endpoints HTTP principales
 
 | Método | Ruta | Descripción |
@@ -139,11 +150,8 @@ El agente solo recibe el `staging_id` y llama a `bmc_attach_staged_files(ticket_
 | `GET` | `/runs/last` | Último run detallado |
 | `POST` | `/start` / `/stop` | Control del agente |
 | `POST` | `/people/verify` | Dice si un correo existe en `CTM:People` y está habilitado (sin LLM). Requiere cabecera `X-API-Key` = `BMC_VERIFY_API_KEY` |
-| `POST` | `/tickets/lookup` | Estado de un ticket por número y correo del solicitante (sin LLM). Misma cabecera `X-API-Key` = `BMC_VERIFY_API_KEY` |
 
 **`POST /people/verify`**: cuerpo `{"email": "persona@dominio"}` → `{"exists": true, "enabled": true}`. No devuelve nada más de la persona. Sin `BMC_VERIFY_API_KEY` el endpoint responde `503` (cerrado); con clave ausente o incorrecta, `401`; si BMC falla, `502`. Lo usa `hk-mailer-agent` para aceptar solo remitentes válidos. El campo de estado (`AR_FIELD_PEOPLE_STATUS`, `Profile Status`) hay que confirmarlo contra la instancia BMC: al arrancar, el agente hace una consulta de prueba (con una dirección `.invalid`, sin buscar a nadie real) y avisa en el log (`preflight:`) si BMC rechaza ese campo; el arranque nunca se bloquea.
-
-**`POST /tickets/lookup`**: cuerpo `{"ticket_number": "INC000000012345", "requester_email": "persona@dominio"}`. Si el ticket existe y el correo es el del solicitante, responde `{"found": true, "ticket_number", "ticket_type" ("incident"|"work_order"), "status" (como lo da BMC, en inglés), "closure_code", "resolution", "customer_email", "public_notes": [...]}`; en cualquier otro caso (número inválido, ticket inexistente, otro solicitante) responde exactamente `{"found": false}`, y todas las respuestas tardan al menos `LOOKUP_MIN_SECONDS` (1,5 s) para que el tiempo no delate cuál fue. `closure_code` y `resolution` solo vienen con el ticket resuelto o cerrado (`Status_Reason` y `Resolution` en incidentes; `Status Reason` y `Resolution_wo` en órdenes de trabajo). `public_notes` son las últimas 10 notas **públicas, no seguras y de tipo `General Information`**, en orden cronológico, en una línea y de máximo 500 caracteres, sin las que escribió este agente (usuario de servicio o textos fijos como `Rest API:` y `Archivos del correo adjuntos`). Nunca se devuelve el nombre de una persona (solicitante, asignado, autor); en las notas y la resolución se enmascaran correos, teléfonos y los nombres que BMC da para ese ticket (el solicitante, el contacto, el asignado y los autores de sus notas). **No detecta un nombre desconocido escrito en texto libre**: es una defensa adicional, no una garantía de anonimato. Errores: `503` sin clave configurada, `401` con clave ausente o incorrecta, `502` si BMC falla. El log enmascara el correo y el número.
 
 
 ---

@@ -133,7 +133,7 @@ async def test_open_incident_has_no_closure_data() -> None:
     result = await _lookup(client)
 
     assert result is not None
-    assert (result.status, result.closure_code, result.resolution) == ('Assigned', None, None)
+    assert (result.status, result.closure.code, result.closure.resolution) == ('Asignado', None, None)
 
 
 async def test_resolved_incident_reports_reason_and_resolution() -> None:
@@ -143,7 +143,7 @@ async def test_resolved_incident_reports_reason_and_resolution() -> None:
     result = await _lookup(client)
 
     assert result is not None
-    assert (result.closure_code, result.resolution) == ('Customer Follow-Up Required', 'Listo')
+    assert (result.closure.code, result.closure.resolution) == ('Customer Follow-Up Required', 'Listo')
 
 
 async def test_completed_work_order_uses_its_own_fields_and_form() -> None:
@@ -154,7 +154,8 @@ async def test_completed_work_order_uses_its_own_fields_and_form() -> None:
 
     assert result is not None
     assert result.ticket_type is TicketType.WORK_ORDER
-    assert (result.status, result.closure_code, result.resolution) == ('Completed', 'Final Review Complete', 'Hecho')
+    closure = result.closure
+    assert (result.status, closure.code, closure.resolution) == ('Completado', 'Final Review Complete', 'Hecho')
     assert client.calls == ['work_order', f'notes:{TicketType.WORK_ORDER}']
 
 
@@ -164,7 +165,7 @@ async def test_blank_closure_fields_become_none() -> None:
     result = await _lookup(client)
 
     assert result is not None
-    assert (result.closure_code, result.resolution) == (None, None)
+    assert (result.closure.code, result.closure.resolution) == (None, None)
 
 
 async def test_resolution_is_masked_and_cut() -> None:
@@ -174,10 +175,10 @@ async def test_resolution_is_masked_and_cut() -> None:
     result = await _lookup(client)
 
     assert result is not None
-    assert result.resolution is not None
-    assert len(result.resolution) <= LOOKUP_NOTE_MAX_CHARS
+    assert result.closure.resolution is not None
+    assert len(result.closure.resolution) <= LOOKUP_NOTE_MAX_CHARS
     for secret in ('Pedro', '3001234567', 'ayuda@henkia.com'):
-        assert secret not in result.resolution
+        assert secret not in result.closure.resolution
 
 
 async def test_notes_drop_the_agents_own_and_keep_the_last_ten_in_order() -> None:
@@ -240,8 +241,61 @@ def test_the_result_has_no_field_that_names_a_person() -> None:
         'ticket_number',
         'ticket_type',
         'status',
-        'closure_code',
-        'resolution',
+        'abierto',
+        'closure',
         'customer_email',
         'public_notes',
     }
+
+
+@pytest.mark.parametrize(
+    ('raw_status', 'label', 'is_open'),
+    [
+        ('New', 'Nuevo', True),
+        ('Assigned', 'Asignado', True),
+        ('In Progress', 'En curso', True),
+        ('Pending', 'Pendiente', True),
+        ('Resolved', 'Resuelto', False),
+        ('Closed', 'Cerrado', False),
+        ('Cancelled', 'Cancelado', False),
+    ],
+)
+async def test_incident_status_is_in_spanish_with_the_open_flag(raw_status: str, label: str, is_open: bool) -> None:
+    result = await _lookup(FakeClient(incident=_incident(Status=raw_status)))
+
+    assert result is not None
+    assert (result.status, result.abierto) == (label, is_open)
+
+
+@pytest.mark.parametrize(
+    ('raw_status', 'label', 'is_open'),
+    [
+        ('Assigned', 'Asignado', True),
+        ('Waiting Approval', 'En espera de aprobación', True),
+        ('Planning', 'En planificación', True),
+        ('In Progress', 'En curso', True),
+        ('Completed', 'Completado', False),
+        ('Rejected', 'Rechazado', False),
+        ('Cancelled', 'Cancelado', False),
+        ('Closed', 'Cerrado', False),
+    ],
+)
+async def test_work_order_status_is_in_spanish_with_the_open_flag(raw_status: str, label: str, is_open: bool) -> None:
+    result = await _lookup(FakeClient(work_order=_work_order(Status=raw_status)), number=WORK_ORDER)
+
+    assert result is not None
+    assert (result.status, result.abierto) == (label, is_open)
+
+
+async def test_unknown_status_is_kept_as_is_and_counts_as_open() -> None:
+    result = await _lookup(FakeClient(incident=_incident(Status='Estado Nuevo De BMC')))
+
+    assert result is not None
+    assert (result.status, result.abierto) == ('Estado Nuevo De BMC', True)
+
+
+async def test_cancelled_ticket_is_not_open_but_has_no_closure_data() -> None:
+    result = await _lookup(FakeClient(incident=_incident(Status='Cancelled', Resolution='x', Status_Reason='y')))
+
+    assert result is not None
+    assert (result.abierto, result.closure.code, result.closure.resolution) == (False, None, None)

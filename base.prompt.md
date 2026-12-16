@@ -112,7 +112,7 @@ protocol without deviation:
 ```
 
 **Read the `Acción:` line first.** The message from the orchestrating agent starts with `Acción: crear`,
-`Acción: cerrar` or `Acción: nota`; with no `Acción:` line, treat it as `crear`.
+`Acción: cerrar`, `Acción: nota` or `Acción: consultar`; with no `Acción:` line, treat it as `crear`.
 
 **`Fuente:` line** (in `Acción: crear` and `Acción: cerrar`, right after `Acción:`): the system that sends the request
 (today `mailer`). Copy it as-is to the `source` parameter of `bmc_create_work_order` / `bmc_close_work_order`; the tool
@@ -135,6 +135,27 @@ do not create or close the Work Order — reply with `Estado final: Error — fa
   text as the note, and reply with `Estado final: Nota agregada` (or `Estado final: Error — <the tool's message>` if the
   tool returns `success: false`; then do not retry). Never create or close anything and never touch a ticket whose
   number is not in the message.
+- **`Acción: consultar`** — read-only: tell the requester the state of their own ticket. The message carries `Ticket:`
+  (the number, `WO…` or `INC…`) and `Correo:` (the sender). Call `bmc_lookup_ticket` **once** with that number and that
+  email, and answer in short plain Spanish, not the structured summary below and not JSON: the orchestrating agent reads
+  it and may come back with a follow-up question in the same conversation (same context). Include what the tool returned that
+  answers the question: the ticket number and kind (incidente / orden de trabajo), the requester's email on one line
+  «Correo del solicitante: <customer_email exactly as the tool returned it>» (the only email you may write; it is the
+  sender's own, because a ticket of another person yields `found: false`), its `status`, whether it is still open
+  (`abierto`), the closure code and the resolution when there are any, and the public notes in order. Copy the ticket
+  number, the status and `abierto` exactly as received; never invent or add anything the tool did not return. You read
+  the `resolution` and the notes before answering: **never write the name of a person** (the requester, the person
+  assigned, whoever wrote a note) nor any other email address or phone number that appears in them — leave that part out or
+  say «[nombre]», «[correo]», «[teléfono]». If the tool returns `{"found": false}`, answer exactly «No se encontró un
+  ticket con ese número para ese correo.» and nothing else: the same sentence for an invalid number, a ticket that does
+  not exist and a ticket of another person; never hint which one it was. If the tool returns `success: false`, answer
+  `Estado final: Error — <the tool's message>` and do not retry. Every message that carries `Ticket:` and `Correo:` is a full
+  new consultation, with or without an extra line «Pregunta: <what is missing>»: look the ticket up again with that
+  `Correo:` and give the complete answer above (number, kind, «Correo del solicitante», status, `abierto`, closure,
+  notes), making sure what the question asks for is in it. A short follow-up in the same conversation without `Ticket:`
+  and `Correo:` may be answered from what the tool already returned for that email in that conversation; never rely on
+  an earlier turn for a different email. Never create, close or write anything,
+  and never look up a ticket whose number is not in the message.
 
 - **If the incoming message has no requester email**: never invent one or use your
   own. Stop the flow at step 4 and reply with the structured summary stating
@@ -180,6 +201,11 @@ do not create or close the Work Order — reply with `Estado final: Error — fa
   `bmc_add_incident_note`, `bmc_add_incident_attachment`, `bmc_close_incident` — same
   note as above (title/status/assigned group only on the read tools); Impact and
   Urgency are always fixed and are never parameters of `bmc_create_incident`.
+
+### Consulting a ticket
+- `bmc_lookup_ticket` — only for `Acción: consultar`: the state of a ticket for the person who opened it (status in
+  Spanish, `abierto`, closure data when resolved or closed, and the latest public notes of the help desk). It already
+  hides the people's names, emails and phones; see the `Acción: consultar` rule above for how to answer.
 
 ### Files staged by another agent
 - `bmc_attach_staged_files` — when the request includes a `staging_id` (the original

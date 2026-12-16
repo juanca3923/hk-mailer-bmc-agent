@@ -84,7 +84,7 @@ User (CLI / HTTP)
         │   ├─ memory_*         (chat/run history)
         │   ├─ skill_get_guide  (Markdown guides)
         │   ├─ get_current_date (system clock, AGENT_TIMEZONE)
-        │   ├─ BMC tools        (15 tools → BmcClient → BMC Helix REST)
+        │   ├─ BMC tools        (16 tools → BmcClient → BMC Helix REST)
         │   └─ a2a_*            (remote agents, optional)
         └─ MCP tools (optional, from MCP_URLS)
 
@@ -182,7 +182,7 @@ Copy `.env.example` to `.env` and fill in the required values.
 | `BMC_MAX_ATTACHMENT_BYTES` | `10485760` | Max attachment size (10 MiB) |
 | `BMC_ATTACHMENT_BASE_DIR` | (none) | Only folder files can be attached from; unset disables attachments (path traversal/symlinks are rejected) |
 | `TICKET_FILES_ALLOWED_EXTENSIONS` | `pdf,png,jpg,jpeg,gif,bmp,doc,docx,xls,xlsx,csv,txt` | Extensions a ticket attachment may have; **the same variable and values as the mailer** (defense in depth: a disallowed file is skipped and listed in the ticket note). Case, spaces and a leading dot are ignored; the original email (`.eml`) is always allowed |
-| `BMC_VERIFY_API_KEY` | (none) | Shared key (`X-API-Key`) for `POST /people/verify` and `POST /tickets/lookup`; unset keeps both endpoints closed (503) |
+| `BMC_VERIFY_API_KEY` | (none) | Shared key (`X-API-Key`) for `POST /people/verify`; unset keeps the endpoint closed (503) |
 
 ### Business defaults — BMC tickets
 
@@ -245,10 +245,10 @@ Final prompt = system + base + `<skills>` catalog.
 
 ## BMC Internal Tools
 
-The 15 tools are split across `bmc_tools.py` (`bmc_health_check` + the registry),
+The 16 tools are split across `bmc_tools.py` (`bmc_health_check` + the registry),
 `bmc_work_order_tools.py` (Work Orders), `bmc_incident_tools.py` (Incidents) and
-`bmc_staged_files_tools.py` (files staged by another agent) — split
-once the original single file grew past the repo's 1000-line-per-module limit. All four
+`bmc_staged_files_tools.py` (files staged by another agent) and `bmc_ticket_lookup_tools.py` (ticket state for its requester) — split
+once the original single file grew past the repo's 1000-line-per-module limit. All five
 share one lazy `BaseToolHandler` singleton via `services.bmc.tool_handler.get_shared_handler()`,
 deliberately *not* imported between the agent-side modules, to avoid a cyclic import
 between the aggregator (`bmc_tools.py`) and the modules it registers.
@@ -269,10 +269,11 @@ between the aggregator (`bmc_tools.py`) and the modules it registers.
 | `bmc_add_incident_note` | Add note without attachment (rejects if `Closed`) | `HPD:WorkLog` |
 | `bmc_add_incident_attachment` | Add note with file attachment (rejects if `Closed`) | `HPD:WorkLog` multipart |
 | `bmc_attach_staged_files` | Upload every file listed in `<BMC_ATTACHMENT_BASE_DIR>/<staging_id>/manifest.json` to an Incident or WO, **three files per work log note** (one note for up to three files). Files are shown as `mensajeOriginal.eml` (the mailer's `correo_original.eml`) and `adjunto_<n>.<extension>`; files that are skipped (type not allowed, too large, missing, invalid name) or that BMC fails to accept (error, timeout, no connection), plus the files the sender reports in the manifest's optional `discarded` list (`[{"name", "reason"}]`, shown as sent: one line, cleaned, capped), are listed with their reason in the last note. When a note fails its files are retried one by one, so only the file that fails again is discarded. Takes only a `staging_id`, never paths or bytes | `HPD:WorkLog` / `WOI:WorkInfo` multipart |
+| `bmc_lookup_ticket` | Read-only, only for `Acción: consultar`: state of an Incident/WO for the person who opened it. Returns `{"found": false}` unless `requester_email` matches the ticket's requester (identical for invalid number, unknown ticket and other requester); otherwise `found`, `ticket_number`, `ticket_type`, `status` (Spanish), `abierto`, `closure_code` and `resolution` (only when resolved/closed), `customer_email` and `public_notes` (last 10 public, non-secure `General Information` notes, not written by this agent; one line, ≤500 chars). Emails, phones and the names BMC gives for the ticket (requester, contact, assignee, note authors) are masked before the model sees them; never returns a person's name. The model answers the orchestrating agent in short plain Spanish (no fixed JSON), with a «Correo del solicitante: …» line (the only email it writes), never naming a person; a message with `Ticket:` and `Correo:` (with or without a «Pregunta:» line) is always a full new lookup and answer | `HPD:IncidentInterface` / `WOI:WorkOrderInterface` + `HPD:WorkLog` / `WOI:WorkInfo` |
 | `bmc_close_incident` | `resolution` required. In Progress PUT → Resolved PUT with `Status_Reason=Closing` and `Resolution`; no ownership change (`Assignee`) and no `Description` (it is the ticket's title) (rejects if `Closed` or not opened by `BMC_USERNAME`) | `HPD:IncidentInterface` |
 
 All tools return a JSON string with `{"success": bool, "message": "..."}`. On success, `message`
-contains TOON-encoded structured data. On error, `message` contains a user-facing Spanish error.
+contains TOON-encoded structured data. On error, `message` contains a user-facing Spanish error. The exception is `bmc_lookup_ticket`, which returns the data itself (`found`, ...; see its row) for the model to put into words; on a BMC failure it returns the usual `success: false`.
 
 Business-rule guards (`src/commons/bmc/ticket_guards.py`) run before any write: `require_not_closed`
 rejects writes on tickets already `Closed`; `require_submitter` (close only) rejects closing a ticket
@@ -331,7 +332,6 @@ Same endpoints as agent_forge. Key routes:
 | `GET` | `/.well-known/agent-card.json` | A2A Agent Card |
 | `POST` | `/a2a` | A2A inbound (JSON-RPC) |
 | `POST` | `/people/verify` | Does an email exist and is it enabled in `CTM:People` (`X-API-Key`) |
-| `POST` | `/tickets/lookup` | Status, closure and last public notes of a ticket by number + requester email (`X-API-Key`); anything that cannot be shown is exactly `{"found": false}`, never a person's name; see README |
 
 ---
 
