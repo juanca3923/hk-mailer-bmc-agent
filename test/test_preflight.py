@@ -9,7 +9,7 @@ import pytest
 from constants.bmc.fields import AR_FIELD_PEOPLE_STATUS
 from exception.mcp import MCPClientError
 from services.startup import preflight
-from services.startup.preflight import check_people_status_field, run_startup_preflight
+from services.startup.preflight import check_assignee_name, check_people_status_field, run_startup_preflight
 from type_defs.models.bmc.ar_api import BmcEntryListResponse
 
 
@@ -90,3 +90,31 @@ async def test_the_startup_wrapper_gives_up_when_bmc_hangs(
         await run_startup_preflight()
 
     assert 'tardó' in caplog.text or 'tardaron' in caplog.text
+
+
+class FakeHandler:
+    def __init__(self, error: MCPClientError | None = None) -> None:
+        self.error = error
+
+    async def assignee_name(self) -> str:
+        if self.error is not None:
+            raise self.error
+        return 'nia correo'
+
+
+async def test_the_name_the_agent_takes_ownership_with_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level('INFO'):
+        ok = await check_assignee_name(FakeHandler())  # type: ignore[arg-type]
+
+    assert ok is True
+    assert 'nia correo' in caplog.text
+    assert 'WARNING' not in caplog.text
+
+
+async def test_an_unresolvable_name_is_a_warning_and_never_stops_startup(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level('WARNING'):
+        ok = await check_assignee_name(FakeHandler(MCPClientError('sin nombre')))  # type: ignore[arg-type]
+
+    assert ok is False
+    assert 'sin nombre' in caplog.text
+    assert 'los cierres fallarán' in caplog.text

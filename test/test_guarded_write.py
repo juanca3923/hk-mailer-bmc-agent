@@ -18,7 +18,7 @@ from type_defs.models.bmc.inputs import AddIncidentNoteInput, AddWorkOrderNoteIn
 from type_defs.models.bmc.outputs import BaseOutput
 from type_defs.models.bmc.ticket_state import TicketState
 
-OPEN_STATE = TicketState(request_id='REQ1', status='In Progress', submitter='svc')
+OPEN_STATE = TicketState(request_id='REQ1', status='In Progress', submitter='svc', assignee='')
 MISSING = 'falta el id'
 DONE = BaseOutput(success=True, message='hecho')
 
@@ -87,7 +87,7 @@ async def test_missing_state_without_error_returns_the_missing_message() -> None
 
 
 async def test_closed_ticket_is_rejected() -> None:
-    probe = Probe(state=TicketState('REQ1', 'Closed', 'svc'))
+    probe = Probe(state=TicketState('REQ1', 'Closed', 'svc', ''))
 
     result = await _run(probe)
 
@@ -106,7 +106,7 @@ async def test_extra_guard_runs_after_the_closed_check_and_can_reject() -> None:
 
 
 async def test_extra_guard_is_skipped_for_closed_tickets() -> None:
-    probe = Probe(state=TicketState('REQ1', 'Closed', 'svc'))
+    probe = Probe(state=TicketState('REQ1', 'Closed', 'svc', ''))
     calls: list[TicketState] = []
 
     def guard(state: TicketState) -> None:

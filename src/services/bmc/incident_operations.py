@@ -14,6 +14,7 @@ from constants.bmc.defaults import (
     DEFAULT_INCIDENT_SUPPORT_ORGANIZATION,
 )
 from constants.bmc.fields import (
+    AR_FIELD_ASSIGNEE,
     AR_FIELD_CATEGORIZATION_TIER_1,
     AR_FIELD_CATEGORIZATION_TIER_2,
     AR_FIELD_INCIDENT_NUMBER,
@@ -76,6 +77,7 @@ class IncidentOperations:
             self._handler.client.search_incident(incident_number),
             not_found_message=USER_ERROR_MESSAGE_INCIDENT_NOT_FOUND.format(incident_number=incident_number),
             request_id_missing_message=USER_ERROR_MESSAGE_INCIDENT_REQUEST_ID_MISSING,
+            assignee_field=AR_FIELD_ASSIGNEE,
         )
 
     async def _guarded_write(
@@ -333,9 +335,9 @@ class IncidentOperations:
     async def close(self, data: CloseIncidentInput) -> BaseOutput:
         """Close an incident: PUT In Progress, then PUT close (Resolved).
 
-        The agent no longer takes ownership of the ticket (no ``Assignee``) and sends no
-        ``Description`` (it is the ticket's title and would be overwritten): only the
-        status changes and the resolution is recorded. Does not require the ticket to
+        The agent takes ownership of the ticket with its own name (``Assignee``) only when nobody has it, and
+        sends no ``Description`` (it is the ticket's title and would be overwritten): otherwise only the status
+        changes and the resolution is recorded. Does not require the ticket to
         already be ``In Progress``. Only rejects tickets already ``Closed`` and tickets
         not opened by this agent's own BMC user (``Submitter``), before issuing any write.
 
@@ -350,7 +352,10 @@ class IncidentOperations:
             Success or error output for the tool.
         """
         async def close_flow(state: TicketState) -> BaseOutput:
-            in_progress = UpdateIncidentStatusValues(status=DEFAULT_INCIDENT_CLOSE_INTERMEDIATE_STATUS)
+            in_progress = UpdateIncidentStatusValues(
+                status=DEFAULT_INCIDENT_CLOSE_INTERMEDIATE_STATUS,
+                assignee=None if state.assignee else await self._handler.assignee_name(),
+            )
             await self._handler.client.update_incident(state.request_id, EntryValuesMapper.wrap_entry_body(in_progress))
             close_values = CloseIncidentValues(
                 resolution=data.resolution,

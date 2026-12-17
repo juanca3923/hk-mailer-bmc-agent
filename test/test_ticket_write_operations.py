@@ -109,6 +109,9 @@ class FakeHandler:
         self.loaded: list[str] = []
         self.load_error: MCPClientError | None = None
 
+    async def assignee_name(self) -> str:
+        return 'nia correo'
+
     def ensure_write_allowed(self) -> BaseOutput | None:
         if self.allow_write:
             return None

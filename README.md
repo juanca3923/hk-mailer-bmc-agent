@@ -139,6 +139,10 @@ El orquestador (el mailer) pide el estado de un ticket por A2A con `Acción: con
 - **Sin estructura fija a propósito**: no hay JSON que validar, así que añadir datos al ticket no rompe ningún contrato. El agente copia el número, el estado y `abierto` tal cual los recibe y no inventa nada que la tool no haya devuelto.
 - Si BMC falla, responde `Estado final: Error — <mensaje>`.
 
+## Cierre y toma de propiedad
+
+Al cerrar un incidente o una orden de trabajo, si el ticket **no tiene analista**, el primer PUT (In Progress) lo toma con el nombre del propio agente: `First Name` + `Last Name` del usuario `BMC_USERNAME` en `CTM:People` (por ejemplo `nia correo`), que se consulta una vez y se guarda en el handler (no hay variable de entorno ni global). Si BMC ya asignó a alguien (round robin o una persona), no se toca. BMC exige analista para pasar una WO a Completed, y solo deja asignar a quien tenga el rol *Work Order Assignee* en el grupo del ticket: **el usuario del agente debe tener ese rol en BMC**, o el cierre falla con el error 150497 («The Request Assignee Group fields are invalid»). Al arrancar, el log indica con qué nombre tomará propiedad o por qué no pudo resolverlo.
+
 ## Endpoints HTTP principales
 
 | Método | Ruta | Descripción |

@@ -96,3 +96,8 @@ USER_ERROR_MESSAGE_PERSON_NOT_FOUND: Final[str] = (
     NOT_VERIFIED_MARKER + " — no hay ninguna persona registrada en BMC con el correo {email}. "
     "No se creó el ticket. Es definitivo: no reintentes ni busques otra forma de crearlo."
 )
+
+USER_ERROR_MESSAGE_ASSIGNEE_NOT_RESOLVED: Final[str] = (
+    "Error: no se pudo determinar con qué nombre el agente toma propiedad del ticket: su usuario de servicio "
+    "no figura, está deshabilitado o no tiene nombre y apellido en BMC. No se modificó el ticket."
+)

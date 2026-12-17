@@ -55,8 +55,9 @@ async def resolve_ticket_state_from_search(
     *,
     not_found_message: str,
     request_id_missing_message: str,
+    assignee_field: str,
 ) -> tuple[TicketState | None, BaseOutput | None]:
-    """Look up Request ID, Status, and Submitter from a pending ticket search.
+    """Look up Request ID, Status, Submitter and assignee from a pending ticket search.
 
     Shared by ``IncidentOperations.resolve_ticket_state`` and
     ``WorkOrderOperations.resolve_ticket_state``: both run this identical lookup —
@@ -71,6 +72,8 @@ async def resolve_ticket_state_from_search(
         Error message when the search returns no entries.
     request_id_missing_message : str
         Error message when the matched entry has no ``Request ID``.
+    assignee_field : str
+        AR field that holds who the ticket is assigned to (differs between work orders and incidents).
 
     Returns
     -------
@@ -91,6 +94,7 @@ async def resolve_ticket_state_from_search(
                     request_id=resolved,
                     status=first.get_str(AR_FIELD_STATUS),
                     submitter=first.get_str(AR_FIELD_SUBMITTER),
+                    assignee=first.get_str(assignee_field),
                 )
             else:
                 error = BaseOutput(success=False, message=request_id_missing_message)
