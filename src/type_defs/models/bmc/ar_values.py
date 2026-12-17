@@ -79,14 +79,16 @@ class UpdateWorkOrderStatusValues(BaseModel):
 
     description: str = Field(alias="Description")
     status: WorkOrderStatusField = Field(alias="Status")
+    aschg: str | None = Field(default=None, alias="ASCHG")
 
 
 class UpdateIncidentStatusValues(BaseModel):
-    """Intermediate PUT before closing an incident (status only: no ownership, no title)."""
+    """Intermediate PUT before closing an incident: the status and, when nobody has it, who takes it (no title)."""
 
     model_config = ConfigDict(populate_by_name=True)
 
     status: IncidentStatusField = Field(alias="Status")
+    assignee: str | None = Field(default=None, alias="Assignee")
 
 
 class UpdateIncidentCategorizationValues(BaseModel):

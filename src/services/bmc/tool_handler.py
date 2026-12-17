@@ -18,6 +18,7 @@ from constants.bmc.messages import (
 )
 from exception.mcp import MCPClientError
 from services.bmc.api_client import BmcClient
+from services.bmc.service_identity import ServiceIdentity
 from type_defs.models.bmc.outputs import BaseOutput
 
 
@@ -30,6 +31,8 @@ class BaseToolHandler:
         Runtime BMC and MCP configuration.
     _client : BmcClient
         Authenticated BMC HTTP client.
+    _identity : ServiceIdentity
+        The agent's own name, used to take ownership of a ticket before closing it.
     _logger : logging.Logger
         Module logger for tool handlers.
     """
@@ -38,9 +41,11 @@ class BaseToolHandler:
         self,
         client: BmcClient | None = None,
         settings: BmcSettings | None = None,
+        identity: ServiceIdentity | None = None,
     ) -> None:
         self._settings = settings or BmcSettings()
         self._client = client or BmcClient(self._settings)
+        self._identity = identity or ServiceIdentity(self._client, self._settings)
         self._logger = logging.getLogger(self.__class__.__module__)
 
     @property
@@ -64,6 +69,21 @@ class BaseToolHandler:
             Shared async client with session from ``BmcConnectionManager``.
         """
         return self._client
+
+    async def assignee_name(self) -> str:
+        """Return the name the agent takes ownership of a ticket with (its own BMC user's First + Last Name).
+
+        Returns
+        -------
+        str
+            Name resolved from ``CTM:People`` on the first call and kept by this handler.
+
+        Raises
+        ------
+        MCPClientError
+            When BMC fails or the service user has no usable name.
+        """
+        return await self._identity.assignee_name()
 
     def ensure_write_allowed(self) -> BaseOutput | None:
         """Block mutating tools when writes are disabled in settings.

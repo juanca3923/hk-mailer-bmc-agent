@@ -21,6 +21,9 @@ AR_FIELD_WORK_ORDER_RESOLUTION_METHOD: Final[str] = "AA_ResolutionMethod_WO"
 
 AR_FIELD_ASSIGNEE: Final[str] = "Assignee"
 
+# Who a work order is assigned to (the incident form calls it ``Assignee``).
+AR_FIELD_WORK_ORDER_ASSIGNEE: Final[str] = "ASCHG"
+
 
 AR_FIELD_INCIDENT_NUMBER: Final[str] = "Incident Number"
 

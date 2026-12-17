@@ -10,6 +10,7 @@ from commons.bmc.multipart_builder import MultipartBuilder
 from commons.bmc.ticket_guards import require_submitter, resolve_ticket_state_from_search
 from constants.bmc.fields import (
     AR_FIELD_REQUEST_ID,
+    AR_FIELD_WORK_ORDER_ASSIGNEE,
     AR_FIELD_WORK_ORDER_ID,
     AR_FIELD_WORK_ORDER_RESOLUTION_METHOD,
 )
@@ -22,6 +23,7 @@ from constants.bmc.tickets import (
     DEFAULT_WORK_ORDER_CLOSE_FINAL_STATUS,
     DEFAULT_WORK_ORDER_CLOSE_IN_PROGRESS_DESCRIPTION,
     DEFAULT_WORK_ORDER_CLOSE_INTERMEDIATE_STATUS,
+    DEFAULT_WORK_ORDER_CLOSE_OWNERSHIP_DESCRIPTION,
     DEFAULT_WORK_ORDER_UPDATE_STATUS,
 )
 from exception.mcp import MCPClientError
@@ -69,6 +71,7 @@ class WorkOrderOperations:
             self._handler.client.search_work_order(work_order_id),
             not_found_message=USER_ERROR_MESSAGE_WORK_ORDER_NOT_FOUND.format(work_order_id=work_order_id),
             request_id_missing_message=USER_ERROR_MESSAGE_WORK_ORDER_REQUEST_ID_MISSING,
+            assignee_field=AR_FIELD_WORK_ORDER_ASSIGNEE,
         )
 
     async def _guarded_write(
@@ -230,12 +233,44 @@ class WorkOrderOperations:
         body: dict[str, JsonValue] = {'values': {AR_FIELD_WORK_ORDER_RESOLUTION_METHOD: method}}
         await client.put_json(client.entry_path(form, request_id), json_body=body)
 
+    async def _in_progress_values(self, state: TicketState) -> UpdateWorkOrderStatusValues:
+        """Build the first PUT of a close: In Progress, taking the ticket only when nobody has it.
+
+        BMC refuses to complete a work order without an assignee. When BMC's assignment engine (or a person) already
+        gave it one, that person is kept; otherwise the agent takes it with its own name.
+
+        Parameters
+        ----------
+        state : TicketState
+            Current state of the work order.
+
+        Returns
+        -------
+        UpdateWorkOrderStatusValues
+            Values of the In Progress PUT, with ``ASCHG`` only when the agent takes ownership.
+
+        Raises
+        ------
+        MCPClientError
+            When the agent's own name cannot be resolved.
+        """
+        if state.assignee:
+            return UpdateWorkOrderStatusValues(
+                description=DEFAULT_WORK_ORDER_CLOSE_IN_PROGRESS_DESCRIPTION,
+                status=DEFAULT_WORK_ORDER_UPDATE_STATUS,
+            )
+        return UpdateWorkOrderStatusValues(
+            description=DEFAULT_WORK_ORDER_CLOSE_OWNERSHIP_DESCRIPTION,
+            status=DEFAULT_WORK_ORDER_UPDATE_STATUS,
+            aschg=await self._handler.assignee_name(),
+        )
+
     async def close(self, data: CloseWorkOrderInput) -> BaseOutput:
         """Close a work order: PUT In Progress, then 2x (PUT status + work log note).
 
-        Steps: In Progress, resolution method (a separate PUT on ``WOI:WorkOrder``), Completed,
-        Closed. The agent no longer takes ownership of the ticket (no ``ASCHG``). Does not require the ticket to
-        already be ``In Progress``. Only rejects tickets already ``Closed`` and tickets not
+        Steps: In Progress (taking ownership with the agent's own name, ``ASCHG``, only when the ticket has no
+        assignee), resolution method (a separate PUT on ``WOI:WorkOrder``), Completed, Closed. Does not require the
+        ticket to already be ``In Progress``. Only rejects tickets already ``Closed`` and tickets not
         opened by this agent's own BMC user (``Submitter``), before issuing any write. The
         Completed and Closed PUTs are each followed by a work log note with the same text,
         since ``Description`` doubles as the ticket's title and gets overwritten by the next
@@ -253,10 +288,7 @@ class WorkOrderOperations:
         """
         async def close_flow(state: TicketState) -> BaseOutput:
             client = self._handler.client
-            in_progress = UpdateWorkOrderStatusValues(
-                description=DEFAULT_WORK_ORDER_CLOSE_IN_PROGRESS_DESCRIPTION,
-                status=DEFAULT_WORK_ORDER_UPDATE_STATUS,
-            )
+            in_progress = await self._in_progress_values(state)
             await client.update_work_order(state.request_id, EntryValuesMapper.wrap_entry_body(in_progress))
             await self._set_resolution_method(data.work_order_id, data.source)
             intermediate = UpdateWorkOrderStatusValues(

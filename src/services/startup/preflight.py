@@ -62,12 +62,39 @@ async def check_people_status_field(client: BmcClient) -> bool:
     return True
 
 
+async def check_assignee_name(handler: tool_handler.BaseToolHandler) -> bool:
+    """Resolve the name the agent takes ownership of tickets with and log it, or why it could not be.
+
+    Parameters
+    ----------
+    handler : BaseToolHandler
+        Handler that knows the agent's own BMC user.
+
+    Returns
+    -------
+    bool
+        ``True`` when the name was resolved; ``False`` otherwise (a close would then fail for the same reason).
+    """
+    try:
+        name = await handler.assignee_name()
+    except MCPClientError as exc:
+        logger.warning(
+            'preflight: no se pudo resolver el nombre con el que el agente toma propiedad de un ticket: %s '
+            '(los cierres fallarán hasta corregirlo)',
+            TextUtils.truncate(exc.message, 200),
+        )
+        return False
+    logger.info('preflight: el agente tomará propiedad de los tickets como %r', name)
+    return True
+
+
 async def run_startup_preflight() -> None:
     """Run the check with a time limit; whatever happens, startup continues."""
     logger.info('preflight: iniciando autochequeo de BMC (timeout %s s)', PREFLIGHT_TIMEOUT_SEC)
     try:
         client = build_people_client()
         await asyncio.wait_for(check_people_status_field(client), PREFLIGHT_TIMEOUT_SEC)
+        await asyncio.wait_for(check_assignee_name(tool_handler.get_shared_handler()), PREFLIGHT_TIMEOUT_SEC)
     except TimeoutError:
         logger.warning('preflight: BMC tardó más de %s s en responder; se omite el autochequeo', PREFLIGHT_TIMEOUT_SEC)
     except ValueError as exc:  # pydantic.ValidationError (misconfigured BMC_*) is a ValueError

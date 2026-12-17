@@ -16,8 +16,11 @@ class TicketState(NamedTuple):
         Current ``Status`` value.
     submitter : str
         Current ``Submitter`` value (who opened the ticket in BMC).
+    assignee : str
+        Name of the person the ticket is assigned to; empty when nobody has it.
     """
 
     request_id: str
     status: str
     submitter: str
+    assignee: str

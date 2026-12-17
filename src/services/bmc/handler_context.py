@@ -25,6 +25,9 @@ class TicketHandlerContext(Protocol):
     def settings(self) -> BmcSettings:
         """BMC settings."""
 
+    async def assignee_name(self) -> str:
+        """Name the agent takes ownership of a ticket with."""
+
     def ensure_write_allowed(self) -> BaseOutput | None:
         """Return error output when writes are disabled."""
 

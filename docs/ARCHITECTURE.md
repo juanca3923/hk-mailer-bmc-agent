@@ -168,6 +168,7 @@ Paquetes bajo `src/` (estructura plana, sin carpeta intermedia). El orden de arr
     - `handler_context.py`: Contrato del manejador de las operaciones sobre tickets.
     - `incident_operations.py`: Incident write operations shared by agent tools.
     - `person_lookup.py`: Resolve a ticket reporter's real identity (First/Last Name) via BMC's CTM:People.
+    - `service_identity.py`: Name the agent takes ownership of a ticket with: First and Last Name of its own BMC user in CTM:People.
     - `staged_files.py`: Attach to a BMC ticket the files another agent staged in the shared folder.
     - `ticket_lookup.py`: Look a ticket up for another service: only status, closure and public notes, never people.
     - `ticket_notes.py`: Read the notes of a ticket that a requester may see (public, not secure, general information).
